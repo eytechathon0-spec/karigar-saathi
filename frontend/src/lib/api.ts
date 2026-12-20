@@ -149,6 +149,33 @@ export function fetchSpeechStatus(signal?: AbortSignal): Promise<SpeechStatus> {
   return request<SpeechStatus>("/speech/status", {}, signal);
 }
 
+export async function fetchSpokenAudio(text: string, language: string, signal?: AbortSignal): Promise<Blob> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 25000);
+  const onAbort = () => controller.abort();
+  signal?.addEventListener("abort", onAbort);
+  try {
+    const response = await fetch(`${apiBaseUrl}/speech/speak`, {
+      method: "POST",
+      signal: controller.signal,
+      headers: { "Content-Type": "application/json", Accept: "audio/wav" },
+      body: JSON.stringify({ text, language }),
+    });
+    if (!response.ok) {
+      const body = (await response.json().catch(() => null)) as ErrorBody | null;
+      throw new ApiError(response.status, body?.error?.code ?? "http_error", body?.error?.message ?? response.statusText);
+    }
+    return await response.blob();
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    if (signal?.aborted) throw error;
+    throw new ApiError(0, controller.signal.aborted ? "timeout" : "network_error", "Read-aloud is not reachable.");
+  } finally {
+    window.clearTimeout(timer);
+    signal?.removeEventListener("abort", onAbort);
+  }
+}
+
 function audioFilename(type: string): string {
   if (type.includes("mp4") || type.includes("m4a") || type.includes("aac")) return "speech.m4a";
   if (type.includes("ogg")) return "speech.ogg";

@@ -4,7 +4,8 @@ import { format } from "../../i18n/languages";
 import { useI18n } from "../../i18n/useI18n";
 import { formatValue } from "../../lib/format";
 import { composeReply } from "../../lib/reply";
-import { speak, speechSynthesisAvailable, stopSpeaking } from "../../lib/speech";
+import { fetchSpokenAudio } from "../../lib/api";
+import { readAloud, speechSynthesisAvailable, stopSpeaking } from "../../lib/speech";
 import type { FactValue, InputMode, SpeechStatus } from "../../lib/types";
 import { Composer } from "./Composer";
 import { QuickAnswer } from "./QuickAnswer";
@@ -173,6 +174,9 @@ export function ChatPanel({ assessment, states, llmAvailable, speechStatus, onVo
   const [speakReplies, setSpeakReplies] = useState(readSpeakPreference);
   const endRef = useRef<HTMLDivElement>(null);
   const spokenRef = useRef<string | null>(null);
+  const [voiceNotice, setVoiceNotice] = useState<"no_voice" | "failed" | null>(null);
+  const serverVoice = speechStatus?.read_aloud_available === true;
+  const canReadAloud = speechSynthesisAvailable() || serverVoice;
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -182,8 +186,20 @@ export function ChatPanel({ assessment, states, llmAvailable, speechStatus, onVo
     const last: ChatEntry | undefined = entries.at(-1);
     if (!speakReplies || !last || last.role !== "assistant" || spokenRef.current === last.id) return;
     spokenRef.current = last.id;
-    speak(composeReply(last, t).spoken, language.speech);
-  }, [entries, speakReplies, t, language.speech]);
+    void readAloud(composeReply(last, t).spoken, {
+      speechLang: language.speech,
+      language: language.code,
+      server: serverVoice,
+      fetchAudio: fetchSpokenAudio,
+    }).then((outcome) => {
+      if (outcome === "stopped") return;
+      setVoiceNotice(outcome === "no_voice" || outcome === "failed" ? outcome : null);
+    });
+  }, [entries, speakReplies, t, language.speech, language.code, serverVoice]);
+
+  useEffect(() => {
+    setVoiceNotice(null);
+  }, [language.code]);
 
   useEffect(() => () => stopSpeaking(), []);
 
@@ -191,7 +207,10 @@ export function ChatPanel({ assessment, states, llmAvailable, speechStatus, onVo
     setSpeakReplies(next);
     const last = entries.at(-1);
     spokenRef.current = last?.id ?? null;
-    if (!next) stopSpeaking();
+    if (!next) {
+      stopSpeaking();
+      setVoiceNotice(null);
+    }
     try {
       window.localStorage.setItem(SPEAK_KEY, next ? "1" : "0");
     } catch {
@@ -243,7 +262,7 @@ export function ChatPanel({ assessment, states, llmAvailable, speechStatus, onVo
             </div>
           ) : null}
         </div>
-        {speechSynthesisAvailable() ? (
+        {canReadAloud ? (
           <label className="flex cursor-pointer items-center gap-2 text-sm text-navy-700">
             <input
               type="checkbox"
@@ -255,6 +274,11 @@ export function ChatPanel({ assessment, states, llmAvailable, speechStatus, onVo
           </label>
         ) : null}
       </div>
+      {speakReplies && voiceNotice ? (
+        <p role="status" className="border-b border-brass-100 bg-warning-50 px-4 py-2 text-xs text-warning-700">
+          {voiceNotice === "no_voice" ? format(t.chat.noVoice, { language: language.nativeName }) : t.chat.readAloudFailed}
+        </p>
+      ) : null}
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
         {entries.map((entry) =>
           entry.role === "user" ? (

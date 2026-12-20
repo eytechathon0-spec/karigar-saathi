@@ -167,6 +167,17 @@ class SpeechStatus(BaseModel):
     model: str | None
     max_seconds: int
     max_bytes: int
+    read_aloud_available: bool = False
+    read_aloud_model: str | None = None
+    read_aloud_languages: list[str] = Field(default_factory=list)
+    read_aloud_unlisted: list[str] = Field(default_factory=list)
+
+
+class SpeakRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    text: str = Field(min_length=1, max_length=2000)
+    language: str = Field(min_length=2, max_length=10)
 
 
 class VoiceTurnResponse(BaseModel):

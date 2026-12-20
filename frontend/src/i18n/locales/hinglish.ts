@@ -80,6 +80,8 @@ export const hinglish: Messages = {
     micUnsupported: "Is browser mein awaaz se likhna uplabdh nahi hai. Kripya type karein.",
     micDenied: "Microphone ki permission nahi mili.",
     speakReplies: "Jawab padhkar sunayein",
+    noVoice: "Is device par {language} mein sunane ki suvidha nahin hai. Jawab padhe ja sakte hain.",
+    readAloudFailed: "Yeh jawab sunaya nahin ja saka. Agle jawab par phir koshish hogi.",
     you: "Aap",
     assistant: "Saathi",
     thinking: "Check kar raha hoon…",

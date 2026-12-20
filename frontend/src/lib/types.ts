@@ -189,6 +189,10 @@ export interface SpeechStatus {
   model: string | null;
   max_seconds: number;
   max_bytes: number;
+  read_aloud_available?: boolean;
+  read_aloud_model?: string | null;
+  read_aloud_languages?: string[];
+  read_aloud_unlisted?: string[];
 }
 
 export interface TurnSummary {

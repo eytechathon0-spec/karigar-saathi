@@ -43,6 +43,10 @@ def test_status_reports_provider(tmp_path) -> None:
         "model": "whisper-large-v3",
         "max_seconds": 30,
         "max_bytes": 50_000,
+        "read_aloud_available": False,
+        "read_aloud_model": None,
+        "read_aloud_languages": [],
+        "read_aloud_unlisted": [],
     }
 
 
@@ -107,3 +111,33 @@ def test_oversized_upload_is_rejected_before_transcription(tmp_path) -> None:
         response = upload(client, session_id, audio=b"\x00" * 200_000)
     assert response.status_code == 413
     assert fake.calls == []
+
+
+def speak_client(tmp_path, synthesis) -> TestClient:
+    settings = Settings(_env_file=None, environment="test", database_url=f"sqlite:///{tmp_path / 'test.db'}")
+    return TestClient(
+        create_app(settings, speech=SpeechService(None, max_bytes=50_000, max_seconds=30), synthesis=synthesis)
+    )
+
+
+def test_read_aloud_returns_wav(tmp_path) -> None:
+    from app.speech.synthesis import SynthesisService
+    from tests.speech_fakes_tts import FakeSynthesizer
+
+    with speak_client(tmp_path, SynthesisService(FakeSynthesizer())) as client:
+        status = client.get("/api/speech/status").json()
+        response = client.post("/api/speech/speak", json={"text": "உங்கள் வணிகம் எங்கே?", "language": "ta"})
+    assert status["read_aloud_available"] is True
+    assert "ta" in status["read_aloud_languages"] and status["read_aloud_unlisted"] == ["ur"]
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "audio/wav"
+    assert response.content[:4] == b"RIFF"
+
+
+def test_read_aloud_unavailable_without_key(tmp_path) -> None:
+    from app.speech.synthesis import SynthesisService
+
+    with speak_client(tmp_path, SynthesisService(None)) as client:
+        response = client.post("/api/speech/speak", json={"text": "hello", "language": "en"})
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "tts_unavailable"

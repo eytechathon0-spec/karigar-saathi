@@ -24,6 +24,7 @@ from app.policy import PolicyService
 from app.services.conversation_service import ConversationService, india_today
 from app.services.session_store import SessionStore, utc_now
 from app.speech import SpeechService, build_speech_service
+from app.speech.synthesis import SynthesisService, build_synthesis_service
 from app.understanding import HybridExtractor, LlmFactExtractor
 
 logger = logging.getLogger("karigar_saathi")
@@ -84,11 +85,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logger.exception("policy check failed; saved assessments were not re-evaluated")
     override: SpeechService | None = getattr(app.state, "speech_override", None)
     app.state.speech = override or build_speech_service(settings)
+    synthesis_override: SynthesisService | None = getattr(app.state, "synthesis_override", None)
+    app.state.synthesis = synthesis_override or build_synthesis_service(settings)
     logger.info(
         "speech recognition",
         extra={
             "available": app.state.speech.available,
             "provider": getattr(app.state.speech.transcriber, "provider", None),
+            "read_aloud": app.state.synthesis.model,
         },
     )
     logger.info(
@@ -98,7 +102,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-def create_app(settings: Settings | None = None, *, speech: SpeechService | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    speech: SpeechService | None = None,
+    synthesis: SynthesisService | None = None,
+) -> FastAPI:
     settings = settings or get_settings()
     prefix = settings.api_prefix
     app = FastAPI(
@@ -115,6 +124,7 @@ def create_app(settings: Settings | None = None, *, speech: SpeechService | None
     )
     app.state.settings = settings
     app.state.speech_override = speech
+    app.state.synthesis_override = synthesis
     app.add_middleware(
         BodySizeLimitMiddleware,
         max_bytes=settings.max_request_bytes,

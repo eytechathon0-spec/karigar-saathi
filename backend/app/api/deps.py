@@ -8,6 +8,7 @@ from app.engine.rulebook import Rulebook
 from app.policy import PolicyService
 from app.services.conversation_service import ConversationService
 from app.speech import SpeechService
+from app.speech.synthesis import SynthesisService
 
 
 def get_app_settings(request: Request) -> Settings:
@@ -24,6 +25,10 @@ def get_conversation_service(request: Request) -> ConversationService:
 
 def get_speech_service(request: Request) -> SpeechService:
     return request.app.state.speech
+
+
+def get_synthesis_service(request: Request) -> SynthesisService:
+    return request.app.state.synthesis
 
 
 def get_account_service(request: Request) -> AccountService:

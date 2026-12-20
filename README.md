@@ -238,6 +238,23 @@ Evaluation: `python -m evaluation.run_extraction_eval --set multilingual` shows 
 18 utterances in the six other languages. Add `--llm` to score rules plus Gemini on the same set and write
 `reports/extraction_multilingual_llm.md`.
 
+### Reading replies aloud
+
+Replies are read aloud with the device's own voice when it has one for the chosen language. Most
+computers only have English and Hindi voices, so for the other languages the server reads the reply
+with Gemini text-to-speech (`gemini-3.8-flash-lite-tts`), using the same `KS_GEMINI_API_KEY`.
+
+| Language | Voice used |
+| --- | --- |
+| English, Hindi | The device voice; Gemini only if the device has none |
+| Hinglish | Gemini first, because an English voice mispronounces romanised Hindi |
+| Bengali, Marathi, Gujarati, Tamil, Telugu | Gemini when the device has no voice for the language |
+| Urdu | Gemini is tried, but Urdu is not in Gemini's published language list |
+
+Repeated replies are served from a cache, each visitor is limited to 20 new read-aloud requests a
+minute, and text is cut to 600 characters. If no voice is available the chat says so instead of
+staying silent. Without a Gemini key, read-aloud works only for languages the device has a voice for.
+
 ### Voice
 
 The microphone button records audio in the browser and sends it to the backend, which transcribes it
@@ -365,7 +382,8 @@ Things to try next:
 | POST | `/api/sessions/{id}/observations` | Record a structured observation, for example a value read from a document |
 | DELETE | `/api/sessions/{id}` | End an assessment and discard its facts |
 | POST | `/api/sessions/{id}/voice` | Upload a recording (multipart `audio`, `language`); transcribed and processed, or returned for confirmation |
-| GET | `/api/speech/status` | Whether server speech recognition is available, and which model |
+| GET | `/api/speech/status` | Whether server speech recognition and read-aloud are available, and which models |
+| POST | `/api/speech/speak` | Read text aloud (`text`, `language`); returns WAV audio |
 | GET | `/api/understanding/status` | Whether Gemini reads messages, which model, and the mode |
 | POST | `/api/auth/register`, `/api/auth/login` | Create an account or sign in; returns a bearer token |
 | GET, PATCH, DELETE | `/api/me` | Profile, language preference, account deletion |
@@ -403,6 +421,8 @@ All settings are environment variables with the `KS_` prefix. See `backend/.env.
 | `KS_GEMINI_API_KEY` | Gemini fact extraction | unset |
 | `KS_LLM_MODE` | `auto`, `always` or `off` | `auto` |
 | `KS_LLM_MODEL` | Gemini model | `gemini-3.6-flash` |
+| `KS_TTS_ENABLED` | Read replies aloud with Gemini when a key is set | `true` |
+| `KS_TTS_MODEL`, `KS_TTS_VOICE` | Gemini text-to-speech model and voice | `gemini-3.8-flash-lite-tts`, `Kore` |
 | `KS_BHASHINI_USER_ID`, `KS_BHASHINI_API_KEY`, `KS_SARVAM_API_KEY` | Voice (Phase 5) | unset |
 | `KS_SUPABASE_URL`, `KS_SUPABASE_SERVICE_ROLE_KEY` | Document storage (Phase 6) | unset |
 | `KS_JWT_SECRET` | Signs sign-in tokens; at least 32 characters, required in production | random per start in development |

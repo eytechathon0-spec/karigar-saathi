@@ -80,6 +80,8 @@ export const en = {
     micUnsupported: "Voice input is not supported in this browser. Please type instead.",
     micDenied: "Microphone permission was denied.",
     speakReplies: "Read replies aloud",
+    noVoice: "Read-aloud is not available for {language} on this device. You can still read the replies.",
+    readAloudFailed: "This reply could not be read aloud. It will try again with the next reply.",
     you: "You",
     assistant: "Saathi",
     thinking: "Checking…",
