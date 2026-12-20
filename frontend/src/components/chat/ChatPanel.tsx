@@ -129,6 +129,14 @@ function AssistantBubble({ entry }: { entry: AssistantEntry }) {
                 >
                   <span className="font-semibold">{item.label}:</span> {item.value}
                   {item.uncertain ? " ?" : ""}
+                  {item.byModel ? (
+                    <span
+                      title={t.chat.aiTitle}
+                      className="ms-1.5 rounded bg-navy-800 px-1 py-px align-middle text-[10px] font-bold text-cream-50"
+                    >
+                      {t.chat.aiBadge}
+                    </span>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -153,11 +161,12 @@ function AssistantBubble({ entry }: { entry: AssistantEntry }) {
 interface ChatPanelProps {
   assessment: Assessment;
   states: string[];
+  llmAvailable: boolean;
   speechStatus: SpeechStatus | null;
   onVoiceUnavailable: () => void;
 }
 
-export function ChatPanel({ assessment, states, speechStatus, onVoiceUnavailable }: ChatPanelProps) {
+export function ChatPanel({ assessment, states, llmAvailable, speechStatus, onVoiceUnavailable }: ChatPanelProps) {
   const { t, language } = useI18n();
   const { session, entries, busy, say, answer, voice, pending, transcribing, confirmPending, discardPending } =
     assessment;
@@ -205,7 +214,7 @@ export function ChatPanel({ assessment, states, speechStatus, onVoiceUnavailable
     void answer(question.fact, question.kind, value, unknown);
   };
   const onSend = (text: string, mode: InputMode) => {
-    void say(text, mode);
+    void say(text, mode, language.code);
   };
   const onVoice = (audio: Blob) => {
     void voice(audio, language.code).then((outcome) => {
@@ -269,7 +278,7 @@ export function ChatPanel({ assessment, states, speechStatus, onVoiceUnavailable
             key={pending.text}
             pending={pending}
             disabled={busy}
-            onSend={(text) => void confirmPending(text)}
+            onSend={(text) => void confirmPending(text, language.code)}
             onDiscard={discardPending}
           />
         ) : null}
@@ -279,6 +288,7 @@ export function ChatPanel({ assessment, states, speechStatus, onVoiceUnavailable
         <Composer
           disabled={busy || !session}
           transcribing={transcribing}
+          llmAvailable={llmAvailable}
           serverVoice={speechStatus}
           onSend={onSend}
           onVoice={onVoice}

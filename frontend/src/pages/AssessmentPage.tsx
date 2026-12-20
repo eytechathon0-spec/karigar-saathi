@@ -8,6 +8,7 @@ import { AppShell } from "../components/layout/AppShell";
 import { storeSession, useAssessment } from "../hooks/useAssessment";
 import { useStates } from "../hooks/useCatalog";
 import { useSpeechStatus } from "../hooks/useSpeechStatus";
+import { useLlmAvailable } from "../hooks/useUnderstanding";
 import { useI18n } from "../i18n/useI18n";
 
 type Tab = "chat" | "facts" | "result";
@@ -17,6 +18,7 @@ export function AssessmentPage() {
   const assessment = useAssessment();
   const states = useStates();
   const speech = useSpeechStatus();
+  const llmAvailable = useLlmAvailable();
   const [tab, setTab] = useState<Tab>("chat");
   const [demoRunning, setDemoRunning] = useState(false);
   const { session, busy, startError, start, edit } = assessment;
@@ -82,6 +84,7 @@ export function AssessmentPage() {
             <ChatPanel
               assessment={assessment}
               states={states}
+              llmAvailable={llmAvailable}
               speechStatus={speech.status}
               onVoiceUnavailable={speech.markUnavailable}
             />

@@ -90,7 +90,7 @@ def delete_session(session_id: SessionId, service: Service) -> Response:
     responses=ERRORS,
 )
 def send_message(session_id: SessionId, payload: MessageRequest, service: Service) -> TurnResponse:
-    return service.send_message(session_id, payload.text, payload.input_mode)
+    return service.send_message(session_id, payload.text, payload.input_mode, language=payload.language)
 
 
 @router.post(
@@ -158,5 +158,7 @@ async def send_voice(
             needs_confirmation=True,
             reason=assessment.reason,
         )
-    result = await run_in_threadpool(service.send_message, session_id, transcript.text, InputMode.SPOKEN, meta)
+    result = await run_in_threadpool(
+        service.send_message, session_id, transcript.text, InputMode.SPOKEN, meta, language
+    )
     return VoiceTurnResponse(transcript=transcript.text, speech=meta, needs_confirmation=False, result=result)

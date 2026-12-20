@@ -9,7 +9,7 @@ by `run_asr_eval.py`.
 | System | Precision | Recall | F1 | Utterances fully correct | Time per utterance |
 | --- | --- | --- | --- | --- | --- |
 | Karigar Saathi extractor | 100.0% | 93.5% | 96.7% | 23/25 | 0.08 ms |
-| Keyword baseline | 76.2% | 51.6% | 61.5% | 11/25 | 0.01 ms |
+| Keyword baseline | 76.2% | 51.6% | 61.5% | 11/25 | 0.02 ms |
 
 ## By condition
 
@@ -38,7 +38,7 @@ by `run_asr_eval.py`.
 | state | 100.0% | 66.7% | 0.0% |
 | supply_category | 100.0% | 100.0% | 75.0% |
 
-## Failed cases (system)
+## Failed cases (Karigar Saathi extractor)
 
 - **T06** `हम रामपुर में रहते हैं और लखनऊ तक माल भेजते हैं।`: state: missed, expected 'Uttar Pradesh'
 - **T15** `amazan pe nahi bechte`: ecommerce_sales: missed, expected False

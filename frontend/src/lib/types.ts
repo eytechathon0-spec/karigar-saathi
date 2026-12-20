@@ -150,6 +150,7 @@ export type TurnKind = "message" | "answer" | "edit" | "observation";
 export interface CapturedFact {
   fact: FactName;
   kind: FactKind;
+  method: "rules" | "llm" | "both" | "disagreement" | string;
   value: FactValue;
   status: FactStatus;
   confidence: number | null;
@@ -166,6 +167,22 @@ export interface SpeechMeta {
   estimated_cost_usd: number | null;
 }
 
+export interface UnderstandingMeta {
+  model: string;
+  latency_ms: number | null;
+  input_tokens: number | null;
+  output_tokens: number | null;
+  error: string | null;
+  dropped: string[];
+}
+
+export interface UnderstandingStatus {
+  llm_available: boolean;
+  model: string | null;
+  mode: string;
+  rule_languages: string[];
+}
+
 export interface SpeechStatus {
   available: boolean;
   provider: string | null;
@@ -180,6 +197,7 @@ export interface TurnSummary {
   input_mode: InputMode | null;
   text: string | null;
   speech: SpeechMeta | null;
+  understanding: UnderstandingMeta | null;
   captured: CapturedFact[];
   rejected: { fact: FactName; reason: string }[];
   understood: boolean;

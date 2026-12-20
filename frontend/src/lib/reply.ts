@@ -9,6 +9,7 @@ export interface NotedFact {
   label: string;
   value: string;
   uncertain: boolean;
+  byModel: boolean;
 }
 
 export interface Reply {
@@ -36,6 +37,7 @@ function noted(captured: CapturedFact[], t: Messages): NotedFact[] {
           ? formatValue(item.kind, item.value, t)
           : item.candidates.map((candidate) => formatValue(item.kind, candidate, t)).join(" / "),
       uncertain: item.status !== "confirmed",
+      byModel: item.method === "llm",
     }));
 }
 

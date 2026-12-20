@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     account_store: Literal["database", "memory"] = "database"
     auto_create_tables: bool = False
 
+    llm_mode: Literal["auto", "always", "off"] = "auto"
+    llm_model: str = "gemini-3.6-flash"
+    llm_timeout_seconds: float = Field(default=12.0, gt=0)
+
     stt_provider: Literal["auto", "groq", "faster_whisper", "none"] = "auto"
     stt_model: str = "whisper-large-v3"
     stt_local_model: str = "small"

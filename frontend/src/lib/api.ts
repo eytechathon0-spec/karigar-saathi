@@ -13,6 +13,7 @@ import type {
   SimulationResult,
   SpeechStatus,
   TurnResponse,
+  UnderstandingStatus,
   UserView,
   VoiceTurnResponse,
 } from "./types";
@@ -107,11 +108,15 @@ export function deleteSession(id: string): Promise<void> {
   return request<void>(`/sessions/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
-export function sendMessage(id: string, text: string, inputMode: InputMode): Promise<TurnResponse> {
+export function sendMessage(id: string, text: string, inputMode: InputMode, language?: string): Promise<TurnResponse> {
   return request<TurnResponse>(`/sessions/${encodeURIComponent(id)}/messages`, {
     method: "POST",
-    body: JSON.stringify({ text, input_mode: inputMode }),
+    body: JSON.stringify({ text, input_mode: inputMode, language }),
   });
+}
+
+export function fetchUnderstandingStatus(signal?: AbortSignal): Promise<UnderstandingStatus> {
+  return request<UnderstandingStatus>("/understanding/status", {}, signal);
 }
 
 export function sendAnswer(

@@ -28,7 +28,7 @@ export function DemoPanel({ assessment, onRunning }: DemoPanelProps) {
         await wait(STEP_DELAY_MS);
         let ok: boolean;
         if (step.type === "say") {
-          ok = await assessment.say(step.text, "typed");
+          ok = await assessment.say(step.text, "typed", "hi-Latn");
         } else if (step.type === "answer") {
           ok = await assessment.answer(step.fact, step.kind, step.value);
         } else {

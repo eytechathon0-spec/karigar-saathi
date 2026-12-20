@@ -37,8 +37,9 @@ assistant is usable in any of these languages even where free-text understanding
 | 2.5 | Demo assistant: rule-based Hinglish and Hindi fact extraction, conversation sessions, multilingual chat UI with voice input, Live State Panel, result card with citations, DEMO DATA scenarios | Done |
 | 2.6 | Whisper speech recognition (Groq, optional local faster-whisper, browser fallback), confirmation of unclear transcripts, evaluation suite with baseline and held-out set | Done |
 | 2.7 | Accounts (mobile number and PIN), saved assessments, policy-change alerts with re-evaluation, DEMO DATA policy simulations, data export and deletion, refreshed interface | Done |
+| 2.8 | Gemini fact extraction for all nine languages, grounded in the user's own words, merged with the rules and checked against them; multilingual evaluation set | Done |
 | 3 | RAG knowledge base over official notifications | Planned |
-| 4 | Gemini fact extraction with strict JSON schemas | Planned |
+| 4 | Gemini explanations in the user's language (the decision stays with the rulebook) | Planned |
 | 5 | Bhashini ASR and TTS as an additional voice provider | Planned |
 | 6 | Document upload and OCR verification | Planned |
 | 7 | OTP verification of mobile numbers, email or WhatsApp alerts | Planned |
@@ -62,6 +63,7 @@ karigar-saathi/
 │   │   ├── engine/         rulebook loader, three-valued conditions, evaluator
 │   │   ├── extraction/     rule-based fact extraction from English, Hindi and Hinglish text
 │   │   ├── speech/         Whisper transcription (Groq or local), domain prompts, quality checks
+│   │   ├── understanding/  Gemini fact extraction, evidence checks, merging with the rules
 │   │   ├── schemas/        request and response models
 │   │   ├── policy/         rulebook change detection, re-evaluation, DEMO DATA scenarios
 │   │   ├── services/       evaluation, conversation sessions and the session store
@@ -206,6 +208,36 @@ masked before anything is stored; the phone number is shown masked; **Download m
 held about the user and **Delete my account** removes the account, saved assessments and alerts. Five wrong
 PINs lock the account for 15 minutes, and obvious PINs such as 1234 are refused.
 
+### Understanding every language (Gemini)
+
+The rule-based extractor reads English, Hindi and Hinglish. With a Gemini key the assistant also understands
+Tamil, Telugu, Bengali, Marathi, Gujarati and Urdu, and messy phrasing in any language.
+
+1. Create a free API key at <https://aistudio.google.com/apikey>.
+2. Add `KS_GEMINI_API_KEY=...` to `backend/.env` and restart the backend.
+3. The chat footer changes to *Type or speak in any of the nine languages*.
+
+How it stays safe:
+
+- **Gemini only extracts facts. The rulebook still makes every decision.** Gemini never sees the rules or the
+  result.
+- Gemini must quote the exact words that state each fact. If the quote is not in the user's message, the fact is
+  thrown away. Every value is validated: unknown States, impossible percentages and invalid choices are dropped.
+- Gemini's confidence is capped at 85%. If Gemini and the rules disagree on a fact, the assistant uses neither
+  and asks the user to choose.
+- In `auto` mode (the default) Gemini is called only when the message is in a language or script the rules do
+  not read, or when the rules understood nothing. Most Hinglish turns never leave the server.
+- PAN and Aadhaar numbers are masked before anything is sent, and only the current message is sent.
+- If Gemini fails or times out, the assistant carries on with the rules alone.
+- Facts read by Gemini carry an **AI** tag in the chat, and each turn records the model, latency and tokens.
+
+Data note: on Gemini's free tier Google may use submitted content to improve its products and asks developers
+not to send sensitive or personal information. Use a paid key before real users enter real business details.
+
+Evaluation: `python -m evaluation.run_extraction_eval --set multilingual` shows the rules alone reach 3% recall on
+18 utterances in the six other languages. Add `--llm` to score rules plus Gemini on the same set and write
+`reports/extraction_multilingual_llm.md`.
+
 ### Voice
 
 The microphone button records audio in the browser and sends it to the backend, which transcribes it
@@ -334,6 +366,7 @@ Things to try next:
 | DELETE | `/api/sessions/{id}` | End an assessment and discard its facts |
 | POST | `/api/sessions/{id}/voice` | Upload a recording (multipart `audio`, `language`); transcribed and processed, or returned for confirmation |
 | GET | `/api/speech/status` | Whether server speech recognition is available, and which model |
+| GET | `/api/understanding/status` | Whether Gemini reads messages, which model, and the mode |
 | POST | `/api/auth/register`, `/api/auth/login` | Create an account or sign in; returns a bearer token |
 | GET, PATCH, DELETE | `/api/me` | Profile, language preference, account deletion |
 | GET | `/api/me/export` | Everything stored about the user |
@@ -367,7 +400,9 @@ All settings are environment variables with the `KS_` prefix. See `backend/.env.
 | `KS_STT_LOCAL_MODEL` | faster-whisper model size | `small` |
 | `KS_MAX_AUDIO_SECONDS`, `KS_MAX_AUDIO_BYTES` | Recording limits | `30`, `5242880` |
 | `KS_GROQ_API_KEY` | Whisper speech recognition | unset |
-| `KS_GEMINI_API_KEY` | Fact extraction (Phase 4) | unset |
+| `KS_GEMINI_API_KEY` | Gemini fact extraction | unset |
+| `KS_LLM_MODE` | `auto`, `always` or `off` | `auto` |
+| `KS_LLM_MODEL` | Gemini model | `gemini-3.6-flash` |
 | `KS_BHASHINI_USER_ID`, `KS_BHASHINI_API_KEY`, `KS_SARVAM_API_KEY` | Voice (Phase 5) | unset |
 | `KS_SUPABASE_URL`, `KS_SUPABASE_SERVICE_ROLE_KEY` | Document storage (Phase 6) | unset |
 | `KS_JWT_SECRET` | Signs sign-in tokens; at least 32 characters, required in production | random per start in development |
@@ -390,8 +425,8 @@ Frontend: `VITE_API_BASE_URL` (default `/api`). Secrets are never read by the fr
   notifications before production use.
 - Source page numbers are empty until the RAG pipeline (Phase 3) indexes the official PDFs.
 - The prototype assesses registration for a single principal place of business and one PAN.
-- Free-text understanding uses a rule-based extractor for English, Hindi and Hinglish. Other interface
-  languages rely on the quick-answer buttons until LLM extraction (Phase 4) is added.
+- Without a Gemini key, free text is understood only in English, Hindi and Hinglish; other languages rely on
+  the quick-answer buttons. The multilingual set has no Gemini numbers until someone runs it with a key.
 - Without a Groq key or local faster-whisper, voice input falls back to the browser's Web Speech API,
   which works best in Chrome and Edge. Read-aloud always uses the browser's voices.
 - The audio benchmark has no numbers until the team records clips; the text benchmark uses DEMO DATA

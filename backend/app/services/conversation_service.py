@@ -25,9 +25,11 @@ from app.schemas.conversation import (
     TurnKind,
     TurnResponse,
     TurnSummary,
+    UnderstandingMeta,
 )
 from app.schemas.gst import ObservationInput
 from app.services.session_store import ConversationSession, SessionStore
+from app.understanding import HybridExtractor, Understanding
 
 INDIA_TIME = timezone(timedelta(hours=5, minutes=30))
 CORE_PRIORITY_LIMIT = 100
@@ -47,13 +49,13 @@ class ConversationService:
         store: SessionStore,
         *,
         max_turns: int = 200,
-        extractor: RuleBasedExtractor | None = None,
+        understanding: HybridExtractor | None = None,
         today: Any = india_today,
     ) -> None:
         self.rulebook = rulebook
         self.store = store
         self.max_turns = max_turns
-        self.extractor = extractor or RuleBasedExtractor(rulebook)
+        self.understanding = understanding or HybridExtractor(RuleBasedExtractor(rulebook), None, "off")
         self._today = today
 
     def start(self, sheet: FactSheet | None = None) -> SessionView:
@@ -83,23 +85,29 @@ class ConversationService:
         text: str,
         input_mode: InputMode,
         speech: SpeechMeta | None = None,
+        language: str | None = None,
     ) -> TurnResponse:
         session = self.store.get(session_id)
         with session.lock:
             self._guard_turns(session)
             expected = self._expected_fact(session)
             known = self._known_facts(session.sheet)
-            result = self.extractor.extract(text, expected=expected, known=known)
+        understood = self.understanding.extract(text, expected=expected, known=known, language=language)
+        with session.lock:
+            self._guard_turns(session)
             statement = redact_text(" ".join(text.split()))
             source = SourceType.SPOKEN if input_mode is InputMode.SPOKEN else SourceType.TYPED
             ceiling = speech.confidence if speech is not None else None
-            captured, rejected = self._apply_extracted(session.sheet, result.facts, source, statement, ceiling)
+            captured, rejected = self._apply_extracted(
+                session.sheet, understood.result.facts, source, statement, ceiling
+            )
             turn = TurnSummary(
                 id=session.next_turn_id(),
                 kind=TurnKind.MESSAGE,
                 input_mode=input_mode,
                 text=statement,
                 speech=speech,
+                understanding=_understanding_meta(understood),
                 captured=captured,
                 rejected=rejected,
                 understood=bool(captured),
@@ -238,7 +246,7 @@ class ConversationService:
             except FactValidationError as exc:
                 rejected.append(RejectedFact(fact=item.fact, reason=str(exc)))
                 continue
-            captured.append(_captured(record))
+            captured.append(_captured(record, item.method))
         return captured, rejected
 
     def _known_facts(self, sheet: FactSheet) -> KnownFacts:
@@ -310,10 +318,25 @@ class ConversationService:
         )
 
 
-def _captured(record: FactRecord) -> CapturedFact:
+def _understanding_meta(understood: Understanding) -> UnderstandingMeta | None:
+    usage = understood.llm
+    if usage is None:
+        return None
+    return UnderstandingMeta(
+        model=usage.model,
+        latency_ms=usage.latency_ms,
+        input_tokens=usage.input_tokens,
+        output_tokens=usage.output_tokens,
+        error=usage.error,
+        dropped=list(usage.dropped),
+    )
+
+
+def _captured(record: FactRecord, method: str = "rules") -> CapturedFact:
     return CapturedFact(
         fact=record.name,
         kind=fact_spec(record.name).kind,
+        method=method,
         value=record.value,
         status=record.status,
         confidence=record.confidence,

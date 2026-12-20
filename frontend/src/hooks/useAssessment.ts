@@ -261,11 +261,13 @@ export function useAssessment() {
   );
 
   const confirmPending = useCallback(
-    (text: string) => {
+    (text: string, language?: string) => {
       const trimmed = text.trim();
       setPending(null);
       if (!trimmed) return Promise.resolve(false);
-      return run({ kind: "text", text: trimmed, mode: "spoken" }, (id) => sendMessage(id, trimmed, "spoken"));
+      return run({ kind: "text", text: trimmed, mode: "spoken" }, (id) =>
+        sendMessage(id, trimmed, "spoken", language),
+      );
     },
     [run],
   );
@@ -273,7 +275,8 @@ export function useAssessment() {
   const discardPending = useCallback(() => setPending(null), []);
 
   const say = useCallback(
-    (text: string, mode: InputMode) => run({ kind: "text", text, mode }, (id) => sendMessage(id, text, mode)),
+    (text: string, mode: InputMode, language?: string) =>
+      run({ kind: "text", text, mode }, (id) => sendMessage(id, text, mode, language)),
     [run],
   );
 

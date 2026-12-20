@@ -40,6 +40,7 @@ class MessageRequest(BaseModel):
 
     text: str = Field(min_length=1, max_length=1000)
     input_mode: InputMode = InputMode.TYPED
+    language: str | None = Field(default=None, max_length=10)
 
 
 class AnswerRequest(BaseModel):
@@ -59,6 +60,7 @@ class FactEditRequest(BaseModel):
 class CapturedFact(BaseModel):
     fact: FactName
     kind: FactKind
+    method: str = "rules"
     value: Any = None
     status: FactStatus
     confidence: float | None = None
@@ -80,12 +82,29 @@ class SpeechMeta(BaseModel):
     estimated_cost_usd: float | None = None
 
 
+class UnderstandingMeta(BaseModel):
+    model: str
+    latency_ms: int | None = None
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    error: str | None = None
+    dropped: list[str] = Field(default_factory=list)
+
+
+class UnderstandingStatus(BaseModel):
+    llm_available: bool
+    model: str | None
+    mode: str
+    rule_languages: list[str]
+
+
 class TurnSummary(BaseModel):
     id: int
     kind: TurnKind
     input_mode: InputMode | None = None
     text: str | None = None
     speech: SpeechMeta | None = None
+    understanding: UnderstandingMeta | None = None
     captured: list[CapturedFact] = Field(default_factory=list)
     rejected: list[RejectedFact] = Field(default_factory=list)
     understood: bool

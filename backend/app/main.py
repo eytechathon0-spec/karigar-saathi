@@ -19,10 +19,12 @@ from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.core.rate_limit import TokenBucketLimiter
 from app.engine.rulebook import load_rulebook
+from app.extraction import RuleBasedExtractor
 from app.policy import PolicyService
 from app.services.conversation_service import ConversationService, india_today
 from app.services.session_store import SessionStore, utc_now
 from app.speech import SpeechService, build_speech_service
+from app.understanding import HybridExtractor, LlmFactExtractor
 
 logger = logging.getLogger("karigar_saathi")
 
@@ -33,6 +35,20 @@ def build_account_store(settings: Settings) -> AccountStore:
     from app.accounts.sql_store import SqlAccountStore, build_engine
 
     return SqlAccountStore(build_engine(settings.database_url), create_tables=settings.auto_create_tables)
+
+
+def build_understanding(settings: Settings, rulebook) -> HybridExtractor:
+    rules = RuleBasedExtractor(rulebook)
+    if settings.gemini_api_key is None or settings.llm_mode == "off":
+        return HybridExtractor(rules, None, "off")
+    from app.understanding.gemini import GeminiClient
+
+    client = GeminiClient(
+        settings.gemini_api_key.get_secret_value(),
+        model=settings.llm_model,
+        timeout_seconds=settings.llm_timeout_seconds,
+    )
+    return HybridExtractor(rules, LlmFactExtractor(client, rulebook), settings.llm_mode)
 
 
 def build_signer(settings: Settings) -> TokenSigner:
@@ -57,6 +73,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.rulebook,
         SessionStore(ttl=timedelta(minutes=settings.session_ttl_minutes), max_sessions=settings.max_sessions),
         max_turns=settings.max_turns_per_session,
+        understanding=build_understanding(settings, app.state.rulebook),
     )
     store = build_account_store(settings)
     app.state.accounts = AccountService(store, build_signer(settings), app.state.conversations, utc_now)

@@ -21,7 +21,11 @@ class KeywordBaseline:
     name = "Keyword baseline"
 
     def extract(
-        self, text: str, expected_question: str | None = None, known_state: str | None = None
+        self,
+        text: str,
+        expected_question: str | None = None,
+        known_state: str | None = None,
+        language: str | None = None,
     ) -> dict[str, Any]:
         lowered = text.casefold()
         found: dict[str, Any] = {}

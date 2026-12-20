@@ -93,3 +93,18 @@ def test_empty_message_is_rejected(client: TestClient) -> None:
     session_id = client.post("/api/sessions").json()["id"]
     response = client.post(f"/api/sessions/{session_id}/messages", json={"text": ""})
     assert response.status_code == 422
+
+
+def test_understanding_status_without_key(client: TestClient) -> None:
+    body = client.get("/api/understanding/status").json()
+    assert body["llm_available"] is False
+    assert body["rule_languages"] == ["en", "hi", "hi-Latn"]
+
+
+def test_message_accepts_a_language_hint(client: TestClient) -> None:
+    session_id = client.post("/api/sessions").json()["id"]
+    response = client.post(
+        f"/api/sessions/{session_id}/messages", json={"text": "Turnover 15 lakh hai", "language": "hi-Latn"}
+    )
+    assert response.status_code == 200
+    assert response.json()["turn"]["captured"][0]["method"] == "rules"

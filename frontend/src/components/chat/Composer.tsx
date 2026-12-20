@@ -8,6 +8,7 @@ import type { InputMode, SpeechStatus } from "../../lib/types";
 interface ComposerProps {
   disabled: boolean;
   transcribing: boolean;
+  llmAvailable: boolean;
   serverVoice: SpeechStatus | null;
   onSend: (text: string, mode: InputMode) => void;
   onVoice: (audio: Blob) => void;
@@ -38,7 +39,7 @@ function SendIcon() {
   );
 }
 
-export function Composer({ disabled, transcribing, serverVoice, onSend, onVoice }: ComposerProps) {
+export function Composer({ disabled, transcribing, llmAvailable, serverVoice, onSend, onVoice }: ComposerProps) {
   const { t, language } = useI18n();
   const [text, setText] = useState("");
   const useServer = serverVoice?.available === true;
@@ -143,7 +144,7 @@ export function Composer({ disabled, transcribing, serverVoice, onSend, onVoice 
         </button>
       </div>
       <p className="flex flex-wrap justify-between gap-x-3 text-xs text-navy-700">
-        <span>{micMessage ?? t.chat.languageHint}</span>
+        <span>{micMessage ?? (llmAvailable ? t.chat.languageHintAll : t.chat.languageHint)}</span>
         <span className="font-semibold">{engine}</span>
       </p>
     </form>

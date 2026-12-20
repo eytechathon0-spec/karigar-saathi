@@ -62,6 +62,7 @@ class ExtractedFact:
     declared_unknown: bool = False
     candidates: tuple[Any, ...] = ()
     evidence: str = ""
+    method: str = "rules"
 
 
 @dataclass(frozen=True)

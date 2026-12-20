@@ -8,7 +8,7 @@ by `run_asr_eval.py`.
 
 | System | Precision | Recall | F1 | Utterances fully correct | Time per utterance |
 | --- | --- | --- | --- | --- | --- |
-| Karigar Saathi extractor | 98.7% | 100.0% | 99.4% | 52/53 | 0.09 ms |
+| Karigar Saathi extractor | 98.7% | 100.0% | 99.4% | 52/53 | 0.08 ms |
 | Keyword baseline | 73.9% | 66.2% | 69.9% | 29/53 | 0.03 ms |
 
 ## By condition
@@ -39,7 +39,7 @@ by `run_asr_eval.py`.
 | state | 100.0% | 100.0% | 72.7% |
 | supply_category | 100.0% | 100.0% | 76.9% |
 
-## Failed cases (system)
+## Failed cases (Karigar Saathi extractor)
 
 - **X01** `Machine 5 lakh ki li thi pichhle saal.`: manufacturing_method: got 'machine'
 

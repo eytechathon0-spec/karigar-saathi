@@ -1,0 +1,99 @@
+label: DEMO DATA
+description: >
+  Utterances in Tamil, Bengali, Urdu, Marathi, Gujarati and Telugu. The rule-based extractor does not read
+  these scripts, so this set measures what the language model adds. Run with --llm and a Gemini key.
+cases:
+  - id: M01
+    language: ta
+    condition: tamil
+    text: நான் மொராதாபாதில் பித்தளைப் பொருட்களைக் கையால் செய்கிறேன்.
+    expect: {state: Uttar Pradesh, manufacturing_method: handmade, supply_category: goods}
+  - id: M02
+    language: ta
+    condition: tamil
+    text: ஆண்டு விற்பனை 15 லட்சம் ரூபாய்.
+    expect: {annual_turnover: 1500000}
+  - id: M03
+    language: ta
+    condition: tamil
+    text: நான் ஆன்லைனில் விற்பதில்லை.
+    expect: {ecommerce_sales: false}
+  - id: M04
+    language: bn
+    condition: bengali
+    text: আমি মোরাদাবাদে হাতে পিতলের জিনিস তৈরি করি।
+    expect: {state: Uttar Pradesh, manufacturing_method: handmade, supply_category: goods}
+  - id: M05
+    language: bn
+    condition: bengali
+    known_state: Uttar Pradesh
+    text: জয়পুর আর দিল্লিতে মাল পাঠাই।
+    expect: {inter_state_sales: true, supply_category: goods}
+  - id: M06
+    language: bn
+    condition: bengali
+    text: বছরে বিক্রি প্রায় পঁচিশ লাখ টাকা।
+    expect: {annual_turnover: 2500000}
+  - id: M07
+    language: ur
+    condition: urdu
+    text: میں مرادآباد میں ہاتھ سے پیتل کا سامان بناتا ہوں۔
+    expect: {state: Uttar Pradesh, manufacturing_method: handmade, supply_category: goods}
+  - id: M08
+    language: ur
+    condition: urdu
+    text: سالانہ کاروبار بیس لاکھ روپے ہے۔
+    expect: {annual_turnover: 2000000}
+  - id: M09
+    language: ur
+    condition: urdu
+    text: میرے پاس پین کارڈ ہے۔
+    expect: {pan_available: true}
+  - id: M10
+    language: mr
+    condition: marathi
+    text: मी मुरादाबादमध्ये हाताने पितळेच्या वस्तू बनवतो.
+    expect: {state: Uttar Pradesh, manufacturing_method: handmade, supply_category: goods}
+  - id: M11
+    language: mr
+    condition: marathi
+    text: माझी वार्षिक उलाढाल तीस लाख आहे.
+    expect: {annual_turnover: 3000000}
+  - id: M12
+    language: gu
+    condition: gujarati
+    text: હું મુરાદાબાદમાં હાથથી પિત્તળની વસ્તુઓ બનાવું છું.
+    expect: {state: Uttar Pradesh, manufacturing_method: handmade, supply_category: goods}
+  - id: M13
+    language: gu
+    condition: gujarati
+    text: હું એમેઝોન પર વેચું છું.
+    expect: {ecommerce_sales: true, supply_category: goods}
+  - id: M14
+    language: te
+    condition: telugu
+    text: నేను మొరాదాబాద్‌లో చేతితో ఇత్తడి వస్తువులు తయారు చేస్తాను.
+    expect: {state: Uttar Pradesh, manufacturing_method: handmade, supply_category: goods}
+  - id: M15
+    language: te
+    condition: telugu
+    text: సంవత్సర అమ్మకాలు 18 లక్షలు.
+    expect: {annual_turnover: 1800000}
+  - id: M16
+    language: te
+    condition: telugu
+    known_state: Uttar Pradesh
+    text: నేను ఇతర రాష్ట్రాలకు సరుకు పంపను.
+    expect: {inter_state_sales: false, supply_category: goods}
+  - id: M17
+    language: ta
+    condition: short_answer
+    expected_question: ecommerce_sales
+    text: இல்லை
+    expect: {ecommerce_sales: false}
+  - id: M18
+    language: bn
+    condition: short_answer
+    expected_question: annual_turnover
+    text: জানি না
+    expect: {annual_turnover: UNKNOWN}
