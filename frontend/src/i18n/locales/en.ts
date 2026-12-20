@@ -36,6 +36,21 @@ export const en = {
     ],
     apiDocs: "API documentation",
     statusTitle: "System status",
+    features: [
+      {
+        title: "Speak your language",
+        body: "Talk or type in Hindi, Hinglish or English. Tap answers in nine languages."
+      },
+      {
+        title: "Every answer has a source",
+        body: "Results come from a written rulebook with the notification and clause."
+      },
+      {
+        title: "Alerts when rules change",
+        body: "Save your result and we tell you if a new rule changes it."
+      }
+    ],
+    alertsCta: "Create a free account for alerts",
   },
   status: {
     checking: "Checking the assessment service…",
@@ -99,6 +114,7 @@ export const en = {
     engineServer: "Voice: Whisper ({model})",
     engineBrowser: "Voice: browser speech recognition",
     heardVia: "Heard by {model} · {confidence}% sure",
+    progress: "{known} of {total} key facts",
   },
   questions: {
     state: "In which state is your business located?",
@@ -235,6 +251,81 @@ export const en = {
       conflict: { title: "Spoken vs document turnover", summary: "Says ₹15 lakh, sales register shows ₹32 lakh" },
       mixed: { title: "Goods plus polishing service", summary: "Mixed supplier, sends goods to Delhi" },
     },
+  },
+  nav: {
+    assess: "Check GST",
+    account: "My account",
+    signIn: "Sign in",
+    signOut: "Sign out",
+    alerts: "Alerts"
+  },
+  auth: {
+    title: "Your account",
+    subtitle: "Save your result and get an alert if a rule change affects your business.",
+    signInTab: "Sign in",
+    registerTab: "Create account",
+    phone: "Mobile number",
+    phoneHelp: "10-digit Indian mobile number",
+    pin: "PIN",
+    pinHelp: "4 to 6 digits. Avoid easy PINs like 1234 or 1111.",
+    name: "Your name",
+    consent: "I agree that my business facts and results are stored so that I can be alerted about rule changes. I can download or delete them at any time.",
+    submitSignIn: "Sign in",
+    submitRegister: "Create account",
+    working: "Please wait…",
+    noOtp: "Prototype: mobile numbers are not yet verified by SMS.",
+    errors: {
+      invalid_phone: "Enter a 10-digit Indian mobile number.",
+      invalid_pin: "The PIN must be 4 to 6 digits.",
+      weak_pin: "This PIN is too easy to guess. Choose another.",
+      consent_required: "Please tick the consent box.",
+      phone_taken: "This number already has an account. Please sign in.",
+      bad_credentials: "The mobile number or PIN is wrong.",
+      account_locked: "Too many wrong PINs. Try again in 15 minutes.",
+      generic: "Something went wrong. Please try again."
+    }
+  },
+  save: {
+    cta: "Save and get alerts",
+    saving: "Saving…",
+    saved: "Saved. You will be alerted if a rule change affects this result.",
+    signIn: "Sign in to save this result and get alerts",
+    failed: "Could not save. Please try again."
+  },
+  dashboard: {
+    greeting: "Namaste, {name}",
+    assessments: "My saved assessments",
+    empty: "No saved assessments yet.",
+    startNew: "Start a new assessment",
+    open: "Continue",
+    delete: "Delete",
+    confirmDelete: "Tap again to delete",
+    savedOn: "Saved {date}",
+    alerts: "Policy alerts",
+    noAlerts: "No alerts yet. We will tell you when a rule change affects a saved result.",
+    markAll: "Mark all as read",
+    new: "New",
+    before: "Before",
+    after: "From {date}",
+    ruleUpdate: "GST rulebook updated",
+    addedRequirements: "New requirements",
+    simulateTitle: "Try a policy change",
+    simulateHelp: "Apply a hypothetical rule change to your saved assessments and see the alerts you would get.",
+    simulate: "Apply",
+    simulated: "{checked} checked, {created} alerts created.",
+    needSaved: "Save an assessment first.",
+    privacy: "Privacy and your data",
+    privacyHelp: "We keep only the facts the GST rules need. Full PAN and Aadhaar numbers are never stored.",
+    export: "Download my data",
+    deleteAccount: "Delete my account",
+    confirmDeleteAccount: "Tap again to permanently delete your account and saved data",
+    scenarios: {
+      handicraft_limit_10_lakh: "Handicraft inter-State limit lowered to ₹10 lakh",
+      goods_limit_50_lakh: "Goods registration limit raised to ₹50 lakh"
+    }
+  },
+  footer: {
+    disclaimer: "Guidance only, not legal or tax advice. Confirm with a Chartered Accountant before applying."
   },
   units: {
     lakh: "lakh",

@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { ChatPanel } from "../components/chat/ChatPanel";
 import { DecisionCard } from "../components/decision/DecisionCard";
+import { SavePanel } from "../components/decision/SavePanel";
 import { DemoPanel } from "../components/demo/DemoPanel";
-import { DraftBanner } from "../components/DraftBanner";
 import { FactPanel } from "../components/facts/FactPanel";
-import { AppHeader } from "../components/layout/AppHeader";
-import { useAssessment } from "../hooks/useAssessment";
+import { AppShell } from "../components/layout/AppShell";
+import { storeSession, useAssessment } from "../hooks/useAssessment";
 import { useStates } from "../hooks/useCatalog";
 import { useSpeechStatus } from "../hooks/useSpeechStatus";
 import { useI18n } from "../i18n/useI18n";
@@ -33,6 +33,7 @@ export function AssessmentPage() {
       type="button"
       onClick={() => {
         setTab("chat");
+        storeSession(null);
         void start();
       }}
       disabled={locked}
@@ -43,9 +44,7 @@ export function AssessmentPage() {
   );
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <DraftBanner />
-      <AppHeader actions={newButton} />
+    <AppShell actions={newButton}>
       {startError && !session ? (
         <main className="mx-auto w-full max-w-xl px-4 py-10">
           <div role="alert" className="rounded-2xl border border-danger-700/30 bg-white p-6 text-center">
@@ -90,7 +89,8 @@ export function AssessmentPage() {
           <div className="flex flex-col gap-4">
             {session ? (
               <>
-                <div className={`${tab === "result" ? "block" : "hidden"} lg:block print:block`}>
+                <div className={`${tab === "result" ? "flex" : "hidden"} flex-col gap-3 lg:flex print:flex`}>
+                  <SavePanel session={session} disabled={locked} />
                   <DecisionCard decision={session.decision} />
                 </div>
                 <div className={`${tab === "result" ? "block" : "hidden"} lg:block print:hidden`}>
@@ -114,6 +114,6 @@ export function AssessmentPage() {
           </div>
         </main>
       )}
-    </div>
+    </AppShell>
   );
 }

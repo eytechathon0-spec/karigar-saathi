@@ -80,7 +80,7 @@ function readStoredSession(): string | null {
   }
 }
 
-function storeSession(id: string | null): void {
+export function storeSession(id: string | null): void {
   try {
     if (id) window.sessionStorage.setItem(SESSION_KEY, id);
     else window.sessionStorage.removeItem(SESSION_KEY);

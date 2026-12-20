@@ -36,11 +36,12 @@ assistant is usable in any of these languages even where free-text understanding
 | 2 | Fact schema, YAML rulebook, deterministic rules engine, tests for all six scenarios | Done |
 | 2.5 | Demo assistant: rule-based Hinglish and Hindi fact extraction, conversation sessions, multilingual chat UI with voice input, Live State Panel, result card with citations, DEMO DATA scenarios | Done |
 | 2.6 | Whisper speech recognition (Groq, optional local faster-whisper, browser fallback), confirmation of unclear transcripts, evaluation suite with baseline and held-out set | Done |
+| 2.7 | Accounts (mobile number and PIN), saved assessments, policy-change alerts with re-evaluation, DEMO DATA policy simulations, data export and deletion, refreshed interface | Done |
 | 3 | RAG knowledge base over official notifications | Planned |
 | 4 | Gemini fact extraction with strict JSON schemas | Planned |
 | 5 | Bhashini ASR and TTS as an additional voice provider | Planned |
 | 6 | Document upload and OCR verification | Planned |
-| 7 | Authentication and saved assessments | Planned |
+| 7 | OTP verification of mobile numbers, email or WhatsApp alerts | Planned |
 | 8 | Readiness pack, mock REG-01 and escalation reports | Planned |
 | 9 | Integration and deployment | CI ready |
 
@@ -53,6 +54,7 @@ The full plan, database schema, fact schema and engine interface are in
 karigar-saathi/
 ├── backend/
 │   ├── app/
+│   │   ├── accounts/       sign-in, PIN hashing, tokens, saved assessments, in-memory and SQL stores
 │   │   ├── api/            HTTP layer: routes, middleware, error handling
 │   │   ├── core/           settings, logging with PAN/Aadhaar redaction, rate limiting
 │   │   ├── db/             SQLAlchemy models and session management
@@ -61,6 +63,7 @@ karigar-saathi/
 │   │   ├── extraction/     rule-based fact extraction from English, Hindi and Hinglish text
 │   │   ├── speech/         Whisper transcription (Groq or local), domain prompts, quality checks
 │   │   ├── schemas/        request and response models
+│   │   ├── policy/         rulebook change detection, re-evaluation, DEMO DATA scenarios
 │   │   ├── services/       evaluation, conversation sessions and the session store
 │   │   └── main.py         FastAPI application factory
 │   ├── rules/              versioned YAML rulebook (8 files)
@@ -182,6 +185,26 @@ Phrases the extractor understands include amounts such as *15 lakh*, *1.5 crore*
 *haath se* / *machine se* / *dono*, marketplace names, *dusre state*, *sirf local*, *PAN card hai*,
 *pata nahi* (recorded as unknown, never as no) and short answers such as *haan* or *nahi* to the
 current question. Anything it cannot read is left untouched and the quick-answer buttons remain.
+
+### Accounts and policy alerts
+
+1. Finish an assessment and press **Sign in to save this result and get alerts**.
+2. Create an account with a 10-digit mobile number, a 4 to 6 digit PIN and your name, and tick the consent box.
+3. Press **Save and get alerts**. The result and the facts behind it are stored.
+4. Open **My account** from the header. Under **Try a policy change** (DEMO DATA) press **Apply** next to
+   *Handicraft inter-State limit lowered to ₹10 lakh*. A handmade brass seller with ₹15 lakh turnover gets an
+   alert: *Handicraft exemption → Regular GST registration from 1 April 2027*, with the new requirements and
+   the legal explanation. The bell in the header shows the unread count.
+5. **Continue** reopens the saved assessment in the chat, so any fact can be corrected.
+
+How real alerts work: every time the backend starts it compares the rulebook version with the last one it
+checked. If the YAML rules changed, it re-evaluates every saved assessment with the new rules and creates an
+alert only for users whose result or requirements actually changed. Nothing else is sent.
+
+Privacy: registration needs explicit consent; PINs are stored as scrypt hashes; PAN and Aadhaar numbers are
+masked before anything is stored; the phone number is shown masked; **Download my data** exports everything
+held about the user and **Delete my account** removes the account, saved assessments and alerts. Five wrong
+PINs lock the account for 15 minutes, and obvious PINs such as 1234 are refused.
 
 ### Voice
 
@@ -311,6 +334,16 @@ Things to try next:
 | DELETE | `/api/sessions/{id}` | End an assessment and discard its facts |
 | POST | `/api/sessions/{id}/voice` | Upload a recording (multipart `audio`, `language`); transcribed and processed, or returned for confirmation |
 | GET | `/api/speech/status` | Whether server speech recognition is available, and which model |
+| POST | `/api/auth/register`, `/api/auth/login` | Create an account or sign in; returns a bearer token |
+| GET, PATCH, DELETE | `/api/me` | Profile, language preference, account deletion |
+| GET | `/api/me/export` | Everything stored about the user |
+| GET, POST | `/api/me/assessments` | List or save assessments |
+| GET, DELETE | `/api/me/assessments/{id}` | One saved assessment with facts and decision |
+| POST | `/api/me/assessments/{id}/resume` | Reopen a saved assessment as a new conversation |
+| GET | `/api/me/notifications` | Policy alerts with the unread count |
+| POST | `/api/me/notifications/read` | Mark alerts as read |
+| GET | `/api/policy/scenarios` | DEMO DATA hypothetical rule changes |
+| POST | `/api/me/policy-simulations` | Apply a DEMO DATA rule change to the user's saved assessments |
 
 Errors use one shape: `{"error": {"code", "message", "details", "request_id"}}`. Every response carries
 an `X-Request-ID` header. Requests are rate limited per client and request bodies are size limited.
@@ -337,7 +370,9 @@ All settings are environment variables with the `KS_` prefix. See `backend/.env.
 | `KS_GEMINI_API_KEY` | Fact extraction (Phase 4) | unset |
 | `KS_BHASHINI_USER_ID`, `KS_BHASHINI_API_KEY`, `KS_SARVAM_API_KEY` | Voice (Phase 5) | unset |
 | `KS_SUPABASE_URL`, `KS_SUPABASE_SERVICE_ROLE_KEY` | Document storage (Phase 6) | unset |
-| `KS_JWT_SECRET` | Authentication (Phase 7) | unset |
+| `KS_JWT_SECRET` | Signs sign-in tokens; at least 32 characters, required in production | random per start in development |
+| `KS_TOKEN_TTL_HOURS` | How long a sign-in lasts | `168` |
+| `KS_ACCOUNT_STORE` | `database` or `memory` | `database` |
 
 Frontend: `VITE_API_BASE_URL` (default `/api`). Secrets are never read by the frontend.
 
@@ -363,6 +398,9 @@ Frontend: `VITE_API_BASE_URL` (default `/api`). Secrets are never read by the fr
   utterances written by the developers, not real user speech.
 - Assessment sessions are held in server memory and expire after six hours of inactivity; they are not
   yet saved to the database. PAN and Aadhaar numbers in messages are masked before they are stored.
+- Mobile numbers are not verified by OTP yet, so anyone can register any number. The sign-in token is kept
+  in the browser's local storage. Both are acceptable for a prototype and listed for production hardening.
+- Policy alerts appear in the app. Email, SMS or WhatsApp delivery is not built.
 - Interface translations should be reviewed by native speakers before real users see them. Legal
   explanations and citations are deliberately shown in English, exactly as written in the rulebook.
 

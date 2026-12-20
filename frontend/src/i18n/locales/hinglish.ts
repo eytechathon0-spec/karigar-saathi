@@ -36,6 +36,21 @@ export const hinglish: Messages = {
     ],
     apiDocs: "API documentation",
     statusTitle: "System ki sthiti",
+    features: [
+      {
+        title: "Apni bhasha mein boliye",
+        body: "Hindi, Hinglish ya English mein boliye ya likhiye. Nau bhashaon mein jawab chuniye."
+      },
+      {
+        title: "Har jawab ka srot",
+        body: "Result likhit rulebook se, notification aur clause ke saath."
+      },
+      {
+        title: "Niyam badlein to alert",
+        body: "Result save karein, naya niyam use badle to hum batayenge."
+      }
+    ],
+    alertsCta: "Alerts ke liye free account banayein",
   },
   status: {
     checking: "Jaanch service check ho rahi hai…",
@@ -99,6 +114,7 @@ export const hinglish: Messages = {
     engineServer: "Awaaz: Whisper ({model})",
     engineBrowser: "Awaaz: browser ki voice pehchaan",
     heardVia: "{model} ne suna · {confidence}% bharosa",
+    progress: "{total} mein se {known} mukhya jaankari",
   },
   questions: {
     state: "Aapka business kis state mein hai?",
@@ -232,6 +248,81 @@ export const hinglish: Messages = {
       conflict: { title: "Bola gaya vs document ka turnover", summary: "Kaha ₹15 lakh, register mein ₹32 lakh" },
       mixed: { title: "Saman ke saath polish service", summary: "Mixed supplier, Delhi bhejta hai" },
     },
+  },
+  nav: {
+    assess: "GST jaanch",
+    account: "Mera account",
+    signIn: "Sign in",
+    signOut: "Sign out",
+    alerts: "Alerts"
+  },
+  auth: {
+    title: "Aapka account",
+    subtitle: "Apna result save karein aur niyam badalne par alert paayein.",
+    signInTab: "Sign in",
+    registerTab: "Account banayein",
+    phone: "Mobile number",
+    phoneHelp: "10 ank ka Indian mobile number",
+    pin: "PIN",
+    pinHelp: "4 se 6 ank. 1234 ya 1111 jaise aasaan PIN na rakhein.",
+    name: "Aapka naam",
+    consent: "Main sahmat hoon ki niyam badalne par alert dene ke liye mere business ki jaankari aur result save kiye jaayein. Main inhe kabhi bhi download ya delete kar sakta hoon.",
+    submitSignIn: "Sign in karein",
+    submitRegister: "Account banayein",
+    working: "Kripya intezaar karein…",
+    noOtp: "Prototype: mobile number ki abhi SMS se pushti nahi hoti.",
+    errors: {
+      invalid_phone: "10 ank ka Indian mobile number daalein.",
+      invalid_pin: "PIN 4 se 6 ank ka hona chahiye.",
+      weak_pin: "Yeh PIN aasaani se guess ho sakta hai. Doosra chunein.",
+      consent_required: "Kripya sahmati wale box par tick karein.",
+      phone_taken: "Is number ka account pehle se hai. Kripya sign in karein.",
+      bad_credentials: "Mobile number ya PIN galat hai.",
+      account_locked: "Bahut baar galat PIN. 15 minute baad try karein.",
+      generic: "Kuch gadbad hui. Kripya phir try karein."
+    }
+  },
+  save: {
+    cta: "Save karein aur alert paayein",
+    saving: "Save ho raha hai…",
+    saved: "Save ho gaya. Niyam badalne se yeh result badla to aapko alert milega.",
+    signIn: "Yeh result save karne aur alert paane ke liye sign in karein",
+    failed: "Save nahi ho saka. Phir try karein."
+  },
+  dashboard: {
+    greeting: "Namaste, {name}",
+    assessments: "Meri save ki hui jaanchein",
+    empty: "Abhi koi jaanch save nahi hai.",
+    startNew: "Nayi jaanch shuru karein",
+    open: "Jaari rakhein",
+    delete: "Delete",
+    confirmDelete: "Delete ke liye phir dabayein",
+    savedOn: "{date} ko save kiya",
+    alerts: "Policy alerts",
+    noAlerts: "Abhi koi alert nahi. Save kiye result par niyam badalne ka asar hoga to hum batayenge.",
+    markAll: "Sab padha hua karein",
+    new: "Naya",
+    before: "Pehle",
+    after: "{date} se",
+    ruleUpdate: "GST rulebook badli",
+    addedRequirements: "Nayi zarooratein",
+    simulateTitle: "Policy badlaav aazmayein",
+    simulateHelp: "Apni save ki jaanchon par ek kaalpanik niyam badlaav lagayein aur dekhein kaunse alert milenge.",
+    simulate: "Laagu karein",
+    simulated: "{checked} jaanchi gayin, {created} alert bane.",
+    needSaved: "Pehle koi jaanch save karein.",
+    privacy: "Privacy aur aapka data",
+    privacyHelp: "Hum sirf wahi jaankari rakhte hain jo GST niyamon ke liye zaroori hai. Poora PAN ya Aadhaar number kabhi nahi rakha jaata.",
+    export: "Mera data download karein",
+    deleteAccount: "Mera account delete karein",
+    confirmDeleteAccount: "Account aur saara save data hamesha ke liye delete karne ke liye phir dabayein",
+    scenarios: {
+      handicraft_limit_10_lakh: "Handicraft inter-state seema ghatkar ₹10 lakh",
+      goods_limit_50_lakh: "Saman registration seema badhkar ₹50 lakh"
+    }
+  },
+  footer: {
+    disclaimer: "Sirf margdarshan, kanooni ya tax salaah nahi. Apply karne se pehle Chartered Accountant se confirm karein."
   },
   units: {
     lakh: "lakh",

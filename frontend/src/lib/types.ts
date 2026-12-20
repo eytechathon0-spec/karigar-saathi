@@ -234,3 +234,69 @@ export interface HealthResponse {
   database: "ok" | "unavailable";
   integrations: Record<string, boolean>;
 }
+
+export interface UserView {
+  id: string;
+  name: string;
+  phone: string;
+  preferred_language: string;
+  created_at: string;
+  consent_at: string | null;
+}
+
+export interface AuthResponse {
+  token: string;
+  expires_at: string;
+  user: UserView;
+}
+
+export interface AssessmentSummary {
+  id: string;
+  title: string;
+  saved_at: string;
+  status: DecisionStatus;
+  pathway: Pathway | null;
+  ruleset_version: string;
+  highlights: Partial<Record<FactName, FactValue>>;
+}
+
+export interface PolicyChangePayload {
+  title: string;
+  summary: string;
+  scenario: string | null;
+  effective_date: string;
+  assessment_title: string;
+  before: { status: DecisionStatus; pathway: Pathway | null };
+  after: { status: DecisionStatus; pathway: Pathway | null; explanation: string; citations: Citation[] };
+  added_requirements: string[];
+  removed_requirements: string[];
+}
+
+export interface NotificationView {
+  id: string;
+  kind: string;
+  demo: boolean;
+  assessment_id: string | null;
+  created_at: string;
+  read_at: string | null;
+  payload: PolicyChangePayload;
+}
+
+export interface NotificationList {
+  unread: number;
+  items: NotificationView[];
+}
+
+export interface ScenarioView {
+  id: string;
+  title: string;
+  description: string;
+  effective_from: string;
+  label: "DEMO DATA";
+}
+
+export interface SimulationResult {
+  scenario: string;
+  assessments_checked: number;
+  notifications_created: number;
+}

@@ -191,6 +191,10 @@ export function ChatPanel({ assessment, states, speechStatus, onVoiceUnavailable
   };
 
   const question = session?.question ?? null;
+  const notNeeded = new Set(session?.decision.not_needed_for_pathway ?? []);
+  const relevant = (session?.facts ?? []).filter((f) => f.core && !notNeeded.has(f.name));
+  const known = relevant.filter((f) => f.status === "confirmed").length;
+  const progress = relevant.length ? Math.round((known / relevant.length) * 100) : 0;
   const lastEntry = entries.at(-1);
   const showQuick =
     pending === null && question !== null && lastEntry?.role === "assistant" && lastEntry.kind !== "error";
@@ -212,7 +216,24 @@ export function ChatPanel({ assessment, states, speechStatus, onVoiceUnavailable
   return (
     <section aria-label={t.chat.title} className="flex h-full min-h-0 flex-col rounded-3xl bg-cream-100/70 ring-1 ring-navy-100">
       <div className="flex items-center justify-between gap-3 border-b border-navy-100 px-4 py-3">
-        <h2 className="text-lg font-bold text-navy-900">{t.chat.title}</h2>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-lg font-bold text-navy-900">{t.chat.title}</h2>
+          {session ? (
+            <div className="mt-1 flex items-center gap-2">
+              <div
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progress}
+                aria-label={format(t.chat.progress, { known, total: relevant.length })}
+                className="h-2 w-32 overflow-hidden rounded-full bg-navy-100"
+              >
+                <div className="h-full rounded-full bg-success-700 transition-all duration-500" style={{ width: `${progress}%` }} />
+              </div>
+              <span className="text-xs text-navy-700">{format(t.chat.progress, { known, total: relevant.length })}</span>
+            </div>
+          ) : null}
+        </div>
         {speechSynthesisAvailable() ? (
           <label className="flex cursor-pointer items-center gap-2 text-sm text-navy-700">
             <input

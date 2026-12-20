@@ -1,13 +1,19 @@
 import type {
+  AssessmentSummary,
+  AuthResponse,
   FactCatalog,
   FactName,
   FactValue,
   HealthResponse,
   InputMode,
+  NotificationList,
   ObservationInput,
+  ScenarioView,
   SessionView,
+  SimulationResult,
   SpeechStatus,
   TurnResponse,
+  UserView,
   VoiceTurnResponse,
 } from "./types";
 
@@ -15,6 +21,12 @@ export const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "/api").replace(
 
 const REQUEST_TIMEOUT_MS = 15000;
 const VOICE_TIMEOUT_MS = 45000;
+
+let authToken: string | null = null;
+
+export function setAuthToken(token: string | null): void {
+  authToken = token;
+}
 
 export class ApiError extends Error {
   readonly status: number;
@@ -49,6 +61,7 @@ async function request<T>(
       headers: {
         ...(typeof init.body === "string" ? { "Content-Type": "application/json" } : {}),
         Accept: "application/json",
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
         ...init.headers,
       },
     });
@@ -148,4 +161,62 @@ export function sendVoice(id: string, audio: Blob, language: string): Promise<Vo
     undefined,
     VOICE_TIMEOUT_MS,
   );
+}
+
+const json = (body: unknown): RequestInit => ({ body: JSON.stringify(body) });
+
+export function register(phone: string, pin: string, name: string, language: string): Promise<AuthResponse> {
+  return request<AuthResponse>("/auth/register", { method: "POST", ...json({ phone, pin, name, language, consent: true }) });
+}
+
+export function login(phone: string, pin: string): Promise<AuthResponse> {
+  return request<AuthResponse>("/auth/login", { method: "POST", ...json({ phone, pin }) });
+}
+
+export function fetchMe(): Promise<UserView> {
+  return request<UserView>("/me");
+}
+
+export function updateMe(changes: { name?: string; language?: string }): Promise<UserView> {
+  return request<UserView>("/me", { method: "PATCH", ...json(changes) });
+}
+
+export function deleteMe(): Promise<void> {
+  return request<void>("/me", { method: "DELETE" });
+}
+
+export function exportMe(): Promise<unknown> {
+  return request<unknown>("/me/export");
+}
+
+export function listAssessments(): Promise<AssessmentSummary[]> {
+  return request<AssessmentSummary[]>("/me/assessments");
+}
+
+export function saveAssessment(sessionId: string, title?: string): Promise<AssessmentSummary> {
+  return request<AssessmentSummary>("/me/assessments", { method: "POST", ...json({ session_id: sessionId, title }) });
+}
+
+export function deleteAssessment(id: string): Promise<void> {
+  return request<void>(`/me/assessments/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export function resumeAssessment(id: string): Promise<SessionView> {
+  return request<SessionView>(`/me/assessments/${encodeURIComponent(id)}/resume`, { method: "POST" });
+}
+
+export function fetchNotifications(): Promise<NotificationList> {
+  return request<NotificationList>("/me/notifications");
+}
+
+export function markNotificationsRead(ids?: string[]): Promise<{ updated: number }> {
+  return request<{ updated: number }>("/me/notifications/read", { method: "POST", ...json({ ids: ids ?? null }) });
+}
+
+export function fetchScenarios(): Promise<ScenarioView[]> {
+  return request<ScenarioView[]>("/policy/scenarios");
+}
+
+export function simulatePolicy(scenario: string): Promise<SimulationResult> {
+  return request<SimulationResult>("/me/policy-simulations", { method: "POST", ...json({ scenario }) });
 }
