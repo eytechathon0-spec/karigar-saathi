@@ -163,9 +163,12 @@ rules:
       verdict: UNRESOLVED
       unresolved_case: UNR-003
       explanation: >-
-        The business finishes goods owned by another person. With a turnover of {annual_turnover},
-        the answer depends on whether the {threshold_services} services limit or the
-        {threshold_goods_exclusive} goods limit applies, so a CA must confirm the classification.
+        The business finishes goods owned by another person, with an aggregate turnover of
+        {annual_turnover}. If this job work is a service, the {threshold_services} services limit
+        applies and work for clients in other States does not by itself require registration. If it
+        is treated as a supply of goods, the {threshold_goods_exclusive} goods limit applies within the
+        State and registration is compulsory for supplies to other States. The two readings give
+        different answers here, so a CA must confirm the classification.
     citation:
       <<: *src_services
     effective_from: 2017-10-13
