@@ -6,12 +6,15 @@ import type {
   InputMode,
   ObservationInput,
   SessionView,
+  SpeechStatus,
   TurnResponse,
+  VoiceTurnResponse,
 } from "./types";
 
 export const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "/api").replace(/\/$/, "");
 
 const REQUEST_TIMEOUT_MS = 15000;
+const VOICE_TIMEOUT_MS = 45000;
 
 export class ApiError extends Error {
   readonly status: number;
@@ -29,16 +32,25 @@ interface ErrorBody {
   error?: { code?: string; message?: string };
 }
 
-async function request<T>(path: string, init: RequestInit = {}, signal?: AbortSignal): Promise<T> {
+async function request<T>(
+  path: string,
+  init: RequestInit = {},
+  signal?: AbortSignal,
+  timeoutMs = REQUEST_TIMEOUT_MS,
+): Promise<T> {
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
   const onAbort = () => controller.abort();
   signal?.addEventListener("abort", onAbort);
   try {
     const response = await fetch(`${apiBaseUrl}${path}`, {
       ...init,
       signal: controller.signal,
-      headers: { "Content-Type": "application/json", Accept: "application/json", ...init.headers },
+      headers: {
+        ...(typeof init.body === "string" ? { "Content-Type": "application/json" } : {}),
+        Accept: "application/json",
+        ...init.headers,
+      },
     });
     if (response.status === 204) {
       return undefined as T;
@@ -113,4 +125,27 @@ export function sendObservation(id: string, observation: ObservationInput): Prom
     method: "POST",
     body: JSON.stringify(observation),
   });
+}
+
+export function fetchSpeechStatus(signal?: AbortSignal): Promise<SpeechStatus> {
+  return request<SpeechStatus>("/speech/status", {}, signal);
+}
+
+function audioFilename(type: string): string {
+  if (type.includes("mp4") || type.includes("m4a") || type.includes("aac")) return "speech.m4a";
+  if (type.includes("ogg")) return "speech.ogg";
+  if (type.includes("wav")) return "speech.wav";
+  return "speech.webm";
+}
+
+export function sendVoice(id: string, audio: Blob, language: string): Promise<VoiceTurnResponse> {
+  const form = new FormData();
+  form.append("audio", audio, audioFilename(audio.type));
+  form.append("language", language);
+  return request<VoiceTurnResponse>(
+    `/sessions/${encodeURIComponent(id)}/voice`,
+    { method: "POST", body: form },
+    undefined,
+    VOICE_TIMEOUT_MS,
+  );
 }

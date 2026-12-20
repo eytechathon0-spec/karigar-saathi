@@ -157,11 +157,29 @@ export interface CapturedFact {
   candidates: FactValue[];
 }
 
+export interface SpeechMeta {
+  provider: string;
+  model: string;
+  confidence: number | null;
+  latency_ms: number;
+  duration_seconds: number | null;
+  estimated_cost_usd: number | null;
+}
+
+export interface SpeechStatus {
+  available: boolean;
+  provider: string | null;
+  model: string | null;
+  max_seconds: number;
+  max_bytes: number;
+}
+
 export interface TurnSummary {
   id: number;
   kind: TurnKind;
   input_mode: InputMode | null;
   text: string | null;
+  speech: SpeechMeta | null;
   captured: CapturedFact[];
   rejected: { fact: FactName; reason: string }[];
   understood: boolean;
@@ -183,6 +201,14 @@ export interface SessionView {
 export interface TurnResponse {
   turn: TurnSummary;
   session: SessionView;
+}
+
+export interface VoiceTurnResponse {
+  transcript: string;
+  speech: SpeechMeta;
+  needs_confirmation: boolean;
+  reason: "low_confidence" | "possible_silence" | null;
+  result: TurnResponse | null;
 }
 
 export interface FactCatalog {

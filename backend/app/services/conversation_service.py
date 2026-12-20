@@ -21,6 +21,7 @@ from app.schemas.conversation import (
     QuestionPrompt,
     RejectedFact,
     SessionView,
+    SpeechMeta,
     TurnKind,
     TurnResponse,
     TurnSummary,
@@ -71,7 +72,16 @@ class ConversationService:
     def end(self, session_id: str) -> None:
         self.store.delete(session_id)
 
-    def send_message(self, session_id: str, text: str, input_mode: InputMode) -> TurnResponse:
+    def ensure(self, session_id: str) -> None:
+        self.store.get(session_id)
+
+    def send_message(
+        self,
+        session_id: str,
+        text: str,
+        input_mode: InputMode,
+        speech: SpeechMeta | None = None,
+    ) -> TurnResponse:
         session = self.store.get(session_id)
         with session.lock:
             self._guard_turns(session)
@@ -80,12 +90,14 @@ class ConversationService:
             result = self.extractor.extract(text, expected=expected, known=known)
             statement = redact_text(" ".join(text.split()))
             source = SourceType.SPOKEN if input_mode is InputMode.SPOKEN else SourceType.TYPED
-            captured, rejected = self._apply_extracted(session.sheet, result.facts, source, statement)
+            ceiling = speech.confidence if speech is not None else None
+            captured, rejected = self._apply_extracted(session.sheet, result.facts, source, statement, ceiling)
             turn = TurnSummary(
                 id=session.next_turn_id(),
                 kind=TurnKind.MESSAGE,
                 input_mode=input_mode,
                 text=statement,
+                speech=speech,
                 captured=captured,
                 rejected=rejected,
                 understood=bool(captured),
@@ -205,17 +217,19 @@ class ConversationService:
         facts: tuple[ExtractedFact, ...],
         source: SourceType,
         statement: str,
+        confidence_ceiling: float | None = None,
     ) -> tuple[list[CapturedFact], list[RejectedFact]]:
         captured: list[CapturedFact] = []
         rejected: list[RejectedFact] = []
         for item in facts:
+            confidence = item.confidence if confidence_ceiling is None else min(item.confidence, confidence_ceiling)
             try:
                 record = sheet.observe(
                     item.fact,
                     item.value,
                     source_type=source,
                     original_statement=statement,
-                    confidence=item.confidence,
+                    confidence=confidence,
                     candidates=list(item.candidates) or None,
                     declared_unknown=item.declared_unknown,
                 )

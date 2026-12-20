@@ -50,6 +50,7 @@ class Outcome:
     verdict: Verdict | None = None
     case: str | None = None
     unknown: frozenset[str] = frozenset()
+    reachable: frozenset[Pathway] = frozenset()
 
     @property
     def signature(self) -> tuple[Any, ...]:
@@ -118,8 +119,26 @@ def _first_match(ctx: EvaluationContext, rules: list[Rule], assignment: dict[str
                 rule.outcome.unresolved_case,
             )
         if result.value is None:
-            return Outcome("unknown", rule.id, unknown=result.unknown)
+            return Outcome(
+                "unknown",
+                rule.id,
+                unknown=result.unknown,
+                reachable=_reachable_after(ctx, rules[rules.index(rule) :], assignment),
+            )
     return Outcome("none")
+
+
+def _reachable_after(ctx: EvaluationContext, rules: list[Rule], assignment: dict[str, Any]) -> frozenset[Pathway]:
+    reachable: set[Pathway] = set()
+    for rule in rules:
+        result = _rule_matches(ctx, rule, assignment)
+        if result.value is False:
+            continue
+        if rule.outcome.pathway is not None:
+            reachable.add(rule.outcome.pathway)
+        if result.value is True:
+            break
+    return frozenset(reachable)
 
 
 def _assignments(dimensions: list[Dimension]) -> list[dict[str, Any]]:
@@ -381,6 +400,9 @@ def _evaluate_requirements(ctx: EvaluationContext, pathway: Pathway) -> list[Req
 
 def _possible_pathways(analysis: Analysis) -> list[Pathway]:
     found = {o.pathway for o in analysis.matches if o.pathway is not None}
+    for outcome in analysis.outcomes:
+        if outcome.kind == "unknown":
+            found |= outcome.reachable
     if any(o.kind == "none" for o in analysis.outcomes):
         found.add(Pathway.HUMAN_REVIEW)
     return [p for p in Pathway if p in found]

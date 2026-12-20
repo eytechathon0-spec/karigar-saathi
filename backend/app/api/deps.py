@@ -5,6 +5,7 @@ from fastapi import Request
 from app.core.config import Settings
 from app.engine.rulebook import Rulebook
 from app.services.conversation_service import ConversationService
+from app.speech import SpeechService
 
 
 def get_app_settings(request: Request) -> Settings:
@@ -17,3 +18,7 @@ def get_rulebook_dependency(request: Request) -> Rulebook:
 
 def get_conversation_service(request: Request) -> ConversationService:
     return request.app.state.conversations
+
+
+def get_speech_service(request: Request) -> SpeechService:
+    return request.app.state.speech

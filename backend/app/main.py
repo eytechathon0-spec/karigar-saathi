@@ -17,6 +17,7 @@ from app.core.rate_limit import TokenBucketLimiter
 from app.engine.rulebook import load_rulebook
 from app.services.conversation_service import ConversationService
 from app.services.session_store import SessionStore
+from app.speech import SpeechService, build_speech_service
 
 logger = logging.getLogger("karigar_saathi")
 
@@ -31,6 +32,15 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         SessionStore(ttl=timedelta(minutes=settings.session_ttl_minutes), max_sessions=settings.max_sessions),
         max_turns=settings.max_turns_per_session,
     )
+    override: SpeechService | None = getattr(app.state, "speech_override", None)
+    app.state.speech = override or build_speech_service(settings)
+    logger.info(
+        "speech recognition",
+        extra={
+            "available": app.state.speech.available,
+            "provider": getattr(app.state.speech.transcriber, "provider", None),
+        },
+    )
     logger.info(
         "rulebook loaded",
         extra={"ruleset_version": app.state.rulebook.version, "rules": len(app.state.rulebook.rules)},
@@ -38,7 +48,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, *, speech: SpeechService | None = None) -> FastAPI:
     settings = settings or get_settings()
     prefix = settings.api_prefix
     app = FastAPI(
@@ -54,7 +64,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.settings = settings
-    app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_request_bytes)
+    app.state.speech_override = speech
+    app.add_middleware(
+        BodySizeLimitMiddleware,
+        max_bytes=settings.max_request_bytes,
+        upload_max_bytes=settings.max_audio_bytes + 65_536,
+        upload_suffixes=("/voice",),
+    )
     app.add_middleware(
         RateLimitMiddleware,
         limiter=TokenBucketLimiter(settings.rate_limit_per_minute),

@@ -8,6 +8,7 @@ import {
   sendAnswer,
   sendMessage,
   sendObservation,
+  sendVoice,
 } from "../lib/api";
 import type {
   DecisionStatus,
@@ -19,14 +20,16 @@ import type {
   Pathway,
   QuestionPrompt,
   SessionView,
+  SpeechMeta,
   TurnResponse,
   TurnSummary,
+  VoiceTurnResponse,
 } from "../lib/types";
 
 const SESSION_KEY = "karigar-saathi.session";
 
 export type UserEntry =
-  | { id: string; role: "user"; kind: "text"; text: string; mode: InputMode }
+  | { id: string; role: "user"; kind: "text"; text: string; mode: InputMode; speech?: SpeechMeta | null }
   | { id: string; role: "user"; kind: "answer"; fact: FactName; factKind: FactKind; value: FactValue; unknown: boolean }
   | { id: string; role: "user"; kind: "edit"; fact: FactName; factKind: FactKind; value: FactValue }
   | { id: string; role: "user"; kind: "document"; fact: FactName; factKind: FactKind; value: FactValue; reference: string };
@@ -43,7 +46,17 @@ export type AssistantEntry =
       pathway: Pathway | null;
       changed: boolean;
     }
-  | { id: string; role: "assistant"; kind: "error"; reason: "sendError" | "expired" };
+  | { id: string; role: "assistant"; kind: "error"; reason: ErrorReason };
+
+export type ErrorReason = "sendError" | "expired" | "noSpeech" | "voiceFailed";
+
+export interface PendingTranscript {
+  text: string;
+  speech: SpeechMeta;
+  reason: VoiceTurnResponse["reason"];
+}
+
+export type VoiceOutcome = "processed" | "confirm" | "failed" | "unavailable";
 
 export type ChatEntry = UserEntry | AssistantEntry;
 
@@ -106,6 +119,8 @@ export function useAssessment() {
   const [entries, setEntries] = useState<ChatEntry[]>([]);
   const [busy, setBusy] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
+  const [transcribing, setTranscribing] = useState(false);
+  const [pending, setPending] = useState<PendingTranscript | null>(null);
   const sessionRef = useRef<SessionView | null>(null);
 
   const apply = useCallback((next: SessionView | null) => {
@@ -123,6 +138,7 @@ export function useAssessment() {
         deleteSession(previous.id).catch(() => undefined);
       }
       const created = await createSession();
+      setPending(null);
       apply(created);
       setEntries([{ id: nextId(), role: "assistant", kind: "greeting", question: created.question }]);
       return created;
@@ -156,6 +172,31 @@ export function useAssessment() {
     void boot();
   }, [apply, start]);
 
+  const pushTurn = useCallback(
+    (before: SessionView, response: TurnResponse) => {
+      const after = response.session.decision;
+      apply(response.session);
+      setEntries((list) => [
+        ...list,
+        {
+          id: nextId(),
+          role: "assistant",
+          kind: "turn",
+          turn: response.turn,
+          question: response.session.question,
+          status: after.status,
+          pathway: after.pathway,
+          changed: before.decision.status !== after.status || before.decision.pathway !== after.pathway,
+        },
+      ]);
+    },
+    [apply],
+  );
+
+  const pushError = useCallback((reason: ErrorReason) => {
+    setEntries((list) => [...list, { id: nextId(), role: "assistant", kind: "error", reason }]);
+  }, []);
+
   const run = useCallback(
     async (user: UserEntryInput, call: (id: string) => Promise<TurnResponse>) => {
       const current = sessionRef.current;
@@ -165,37 +206,71 @@ export function useAssessment() {
       setBusy(true);
       try {
         const response = await call(current.id);
-        const before = current.decision;
-        const after = response.session.decision;
-        apply(response.session);
-        setEntries((list) => [
-          ...list,
-          {
-            id: nextId(),
-            role: "assistant",
-            kind: "turn",
-            turn: response.turn,
-            question: response.session.question,
-            status: after.status,
-            pathway: after.pathway,
-            changed: before.status !== after.status || before.pathway !== after.pathway,
-          },
-        ]);
+        pushTurn(current, response);
         return true;
       } catch (error) {
         const expired = error instanceof ApiError && error.status === 404;
-        setEntries((list) => [
-          ...list,
-          { id: nextId(), role: "assistant", kind: "error", reason: expired ? "expired" : "sendError" },
-        ]);
+        pushError(expired ? "expired" : "sendError");
         if (expired) apply(null);
         return false;
       } finally {
         setBusy(false);
       }
     },
-    [apply],
+    [apply, pushError, pushTurn],
   );
+
+  const voice = useCallback(
+    async (audio: Blob, language: string): Promise<VoiceOutcome> => {
+      const current = sessionRef.current;
+      if (!current) return "failed";
+      setPending(null);
+      setBusy(true);
+      setTranscribing(true);
+      try {
+        const response = await sendVoice(current.id, audio, language);
+        if (response.needs_confirmation || !response.result) {
+          setPending({ text: response.transcript, speech: response.speech, reason: response.reason });
+          return "confirm";
+        }
+        const result = response.result;
+        setEntries((list) => [
+          ...list,
+          { id: nextId(), role: "user", kind: "text", text: result.turn.text ?? response.transcript, mode: "spoken", speech: response.speech },
+        ]);
+        pushTurn(current, result);
+        return "processed";
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) {
+          pushError("expired");
+          apply(null);
+          return "failed";
+        }
+        if (error instanceof ApiError && error.code === "speech_no_speech") {
+          pushError("noSpeech");
+          return "failed";
+        }
+        pushError("voiceFailed");
+        return error instanceof ApiError && error.status === 503 ? "unavailable" : "failed";
+      } finally {
+        setTranscribing(false);
+        setBusy(false);
+      }
+    },
+    [apply, pushError, pushTurn],
+  );
+
+  const confirmPending = useCallback(
+    (text: string) => {
+      const trimmed = text.trim();
+      setPending(null);
+      if (!trimmed) return Promise.resolve(false);
+      return run({ kind: "text", text: trimmed, mode: "spoken" }, (id) => sendMessage(id, trimmed, "spoken"));
+    },
+    [run],
+  );
+
+  const discardPending = useCallback(() => setPending(null), []);
 
   const say = useCallback(
     (text: string, mode: InputMode) => run({ kind: "text", text, mode }, (id) => sendMessage(id, text, mode)),
@@ -223,7 +298,22 @@ export function useAssessment() {
     [run],
   );
 
-  return { session, entries, busy, startError, start, say, answer, edit, observe };
+  return {
+    session,
+    entries,
+    busy,
+    startError,
+    transcribing,
+    pending,
+    start,
+    say,
+    answer,
+    edit,
+    observe,
+    voice,
+    confirmPending,
+    discardPending,
+  };
 }
 
 export type Assessment = ReturnType<typeof useAssessment>;

@@ -31,7 +31,10 @@ NEGATION_BEFORE = frozenset(
         "बिना",
         "nahi",
         "nahin",
+        "nai",
+        "nhi",
         "नहीं",
+        "नही",
     }
 )
 CLAUSE_VERBS = frozenset(
@@ -82,9 +85,13 @@ class Match:
     text: str
 
 
+_CONTRACTION = re.compile(r"n't(?![\w])")
+
+
 def normalize(text: str) -> str:
     converted = text.translate(_DEVANAGARI_DIGITS).replace("’", "'").replace("‘", "'")
     converted = converted.replace("₹", " ₹ ").casefold()
+    converted = _CONTRACTION.sub(" not", converted)
     return " ".join(converted.split())
 
 

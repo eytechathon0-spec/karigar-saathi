@@ -1,4 +1,4 @@
-.PHONY: install backend-install frontend-install migrate dev-backend dev-frontend test lint format
+.PHONY: install backend-install frontend-install migrate dev-backend dev-frontend test lint format eval
 
 install: backend-install frontend-install
 
@@ -26,3 +26,6 @@ lint:
 
 format:
 	cd backend && ruff format . && ruff check --fix .
+
+eval:
+	cd backend && python -m evaluation.run_extraction_eval

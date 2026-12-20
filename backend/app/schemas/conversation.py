@@ -71,11 +71,21 @@ class RejectedFact(BaseModel):
     reason: str
 
 
+class SpeechMeta(BaseModel):
+    provider: str
+    model: str
+    confidence: float | None = None
+    latency_ms: int
+    duration_seconds: float | None = None
+    estimated_cost_usd: float | None = None
+
+
 class TurnSummary(BaseModel):
     id: int
     kind: TurnKind
     input_mode: InputMode | None = None
     text: str | None = None
+    speech: SpeechMeta | None = None
     captured: list[CapturedFact] = Field(default_factory=list)
     rejected: list[RejectedFact] = Field(default_factory=list)
     understood: bool
@@ -130,6 +140,22 @@ class SessionView(BaseModel):
 class TurnResponse(BaseModel):
     turn: TurnSummary
     session: SessionView
+
+
+class SpeechStatus(BaseModel):
+    available: bool
+    provider: str | None
+    model: str | None
+    max_seconds: int
+    max_bytes: int
+
+
+class VoiceTurnResponse(BaseModel):
+    transcript: str
+    speech: SpeechMeta
+    needs_confirmation: bool
+    reason: Literal["low_confidence", "possible_silence"] | None = None
+    result: TurnResponse | None = None
 
 
 class FactCatalogEntry(BaseModel):

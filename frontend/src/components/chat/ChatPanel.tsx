@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import type { Assessment, AssistantEntry, ChatEntry, UserEntry } from "../../hooks/useAssessment";
+import type { Assessment, AssistantEntry, ChatEntry, PendingTranscript, UserEntry } from "../../hooks/useAssessment";
+import { format } from "../../i18n/languages";
 import { useI18n } from "../../i18n/useI18n";
 import { formatValue } from "../../lib/format";
 import { composeReply } from "../../lib/reply";
 import { speak, speechSynthesisAvailable, stopSpeaking } from "../../lib/speech";
-import type { FactValue, InputMode } from "../../lib/types";
+import type { FactValue, InputMode, SpeechStatus } from "../../lib/types";
 import { Composer } from "./Composer";
 import { QuickAnswer } from "./QuickAnswer";
 
@@ -22,9 +23,16 @@ function UserBubble({ entry }: { entry: UserEntry }) {
   const { t } = useI18n();
   let body: string;
   let tag: string | null = null;
+  let footnote: string | null = null;
   if (entry.kind === "text") {
     body = entry.text;
     tag = entry.mode === "spoken" ? t.sources.spoken : null;
+    if (entry.speech) {
+      footnote = format(t.chat.heardVia, {
+        model: entry.speech.model,
+        confidence: entry.speech.confidence === null ? "–" : Math.round(entry.speech.confidence * 100),
+      });
+    }
   } else if (entry.kind === "answer") {
     body = entry.unknown
       ? `${t.facts[entry.fact]}: ${t.common.dontKnow}`
@@ -41,8 +49,56 @@ function UserBubble({ entry }: { entry: UserEntry }) {
       <div className="max-w-[85%] rounded-2xl rounded-ee-md bg-navy-800 px-4 py-2.5 text-cream-50 shadow-sm">
         {tag ? <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-wide text-brass-100">{tag}</p> : null}
         <p className="whitespace-pre-wrap break-words">{body}</p>
+        {footnote ? <p className="mt-1 text-[11px] text-brass-100">{footnote}</p> : null}
       </div>
     </div>
+  );
+}
+
+function PendingCard({
+  pending,
+  disabled,
+  onSend,
+  onDiscard,
+}: {
+  pending: PendingTranscript;
+  disabled: boolean;
+  onSend: (text: string) => void;
+  onDiscard: () => void;
+}) {
+  const { t } = useI18n();
+  const [text, setText] = useState(pending.text);
+  return (
+    <section aria-label={t.chat.heardTitle} className="rounded-2xl border border-warning-700/40 bg-warning-50 p-3">
+      <p className="font-semibold text-navy-900">{t.chat.heardTitle}</p>
+      <p className="text-sm text-warning-700">
+        {pending.reason === "possible_silence" ? t.chat.silenceHelp : t.chat.heardHelp}
+      </p>
+      <textarea
+        value={text}
+        rows={2}
+        onChange={(event) => setText(event.target.value)}
+        className="mt-2 w-full resize-none rounded-xl border border-navy-700/30 bg-white px-3 py-2 text-base text-navy-900"
+      />
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={disabled || !text.trim()}
+          onClick={() => onSend(text)}
+          className="min-h-11 rounded-full bg-navy-800 px-5 text-sm font-semibold text-cream-50 disabled:opacity-50"
+        >
+          {t.chat.sendHeard}
+        </button>
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={onDiscard}
+          className="min-h-11 rounded-full border border-navy-700/30 bg-white px-5 text-sm font-semibold text-navy-800"
+        >
+          {t.chat.discard}
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -97,11 +153,14 @@ function AssistantBubble({ entry }: { entry: AssistantEntry }) {
 interface ChatPanelProps {
   assessment: Assessment;
   states: string[];
+  speechStatus: SpeechStatus | null;
+  onVoiceUnavailable: () => void;
 }
 
-export function ChatPanel({ assessment, states }: ChatPanelProps) {
+export function ChatPanel({ assessment, states, speechStatus, onVoiceUnavailable }: ChatPanelProps) {
   const { t, language } = useI18n();
-  const { session, entries, busy, say, answer } = assessment;
+  const { session, entries, busy, say, answer, voice, pending, transcribing, confirmPending, discardPending } =
+    assessment;
   const [speakReplies, setSpeakReplies] = useState(readSpeakPreference);
   const endRef = useRef<HTMLDivElement>(null);
   const spokenRef = useRef<string | null>(null);
@@ -133,7 +192,8 @@ export function ChatPanel({ assessment, states }: ChatPanelProps) {
 
   const question = session?.question ?? null;
   const lastEntry = entries.at(-1);
-  const showQuick = question !== null && lastEntry?.role === "assistant" && lastEntry.kind !== "error";
+  const showQuick =
+    pending === null && question !== null && lastEntry?.role === "assistant" && lastEntry.kind !== "error";
   const questionFact = question ? session?.facts.find((f) => f.name === question.fact) : undefined;
 
   const onAnswer = (value: FactValue, unknown: boolean) => {
@@ -142,6 +202,11 @@ export function ChatPanel({ assessment, states }: ChatPanelProps) {
   };
   const onSend = (text: string, mode: InputMode) => {
     void say(text, mode);
+  };
+  const onVoice = (audio: Blob) => {
+    void voice(audio, language.code).then((outcome) => {
+      if (outcome === "unavailable") onVoiceUnavailable();
+    });
   };
 
   return (
@@ -178,10 +243,25 @@ export function ChatPanel({ assessment, states }: ChatPanelProps) {
         <div ref={endRef} />
       </div>
       <div className="space-y-3 border-t border-navy-100 bg-cream-50/80 px-4 py-3">
+        {pending ? (
+          <PendingCard
+            key={pending.text}
+            pending={pending}
+            disabled={busy}
+            onSend={(text) => void confirmPending(text)}
+            onDiscard={discardPending}
+          />
+        ) : null}
         {showQuick && question ? (
           <QuickAnswer question={question} fact={questionFact} states={states} disabled={busy} onAnswer={onAnswer} />
         ) : null}
-        <Composer disabled={busy || !session} onSend={onSend} />
+        <Composer
+          disabled={busy || !session}
+          transcribing={transcribing}
+          serverVoice={speechStatus}
+          onSend={onSend}
+          onVoice={onVoice}
+        />
       </div>
     </section>
   );

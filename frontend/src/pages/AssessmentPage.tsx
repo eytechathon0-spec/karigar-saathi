@@ -7,6 +7,7 @@ import { FactPanel } from "../components/facts/FactPanel";
 import { AppHeader } from "../components/layout/AppHeader";
 import { useAssessment } from "../hooks/useAssessment";
 import { useStates } from "../hooks/useCatalog";
+import { useSpeechStatus } from "../hooks/useSpeechStatus";
 import { useI18n } from "../i18n/useI18n";
 
 type Tab = "chat" | "facts" | "result";
@@ -15,6 +16,7 @@ export function AssessmentPage() {
   const { t } = useI18n();
   const assessment = useAssessment();
   const states = useStates();
+  const speech = useSpeechStatus();
   const [tab, setTab] = useState<Tab>("chat");
   const [demoRunning, setDemoRunning] = useState(false);
   const { session, busy, startError, start, edit } = assessment;
@@ -78,7 +80,12 @@ export function AssessmentPage() {
           <div
             className={`${tab === "chat" ? "flex" : "hidden"} h-[calc(100dvh-13rem)] min-h-[28rem] flex-col lg:sticky lg:top-4 lg:flex lg:h-[calc(100dvh-10rem)] print:hidden`}
           >
-            <ChatPanel assessment={assessment} states={states} />
+            <ChatPanel
+              assessment={assessment}
+              states={states}
+              speechStatus={speech.status}
+              onVoiceUnavailable={speech.markUnavailable}
+            />
           </div>
           <div className="flex flex-col gap-4">
             {session ? (

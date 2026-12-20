@@ -55,7 +55,13 @@ export function composeReply(entry: AssistantEntry, t: Messages): Reply {
     lines.push(t.chat.greeting);
     question = entry.question;
   } else if (entry.kind === "error") {
-    lines.push(entry.reason === "expired" ? t.chat.expired : t.chat.sendError);
+    const messages = {
+      expired: t.chat.expired,
+      sendError: t.chat.sendError,
+      noSpeech: t.chat.noSpeech,
+      voiceFailed: t.chat.voiceFailed,
+    };
+    lines.push(messages[entry.reason]);
   } else {
     const { turn } = entry;
     question = entry.question;

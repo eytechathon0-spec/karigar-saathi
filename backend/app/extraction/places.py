@@ -35,7 +35,10 @@ HINDI_STATE_NAMES: dict[str, str] = {
 
 CITIES: dict[str, str] = {
     "moradabad": "Uttar Pradesh",
+    "muradabad": "Uttar Pradesh",
+    "moradabaad": "Uttar Pradesh",
     "मुरादाबाद": "Uttar Pradesh",
+    "मोरादाबाद": "Uttar Pradesh",
     "sambhal": "Uttar Pradesh",
     "rampur": "Uttar Pradesh",
     "amroha": "Uttar Pradesh",
@@ -113,7 +116,10 @@ CITIES: dict[str, str] = {
 }
 
 CITY_NAMES_EN: dict[str, str] = {
+    "muradabad": "Moradabad",
+    "moradabaad": "Moradabad",
     "मुरादाबाद": "Moradabad",
+    "मोरादाबाद": "Moradabad",
     "लखनऊ": "Lucknow",
     "आगरा": "Agra",
     "वाराणसी": "Varanasi",
@@ -171,7 +177,7 @@ class Gazetteer:
         for phrase, state in HINDI_STATE_NAMES.items():
             entries.setdefault(phrase, _Entry(phrase, state, None, False))
         for phrase, state in CITIES.items():
-            district = phrase.title() if phrase.isascii() else CITY_NAMES_EN.get(phrase)
+            district = CITY_NAMES_EN.get(phrase) or (phrase.title() if phrase.isascii() else None)
             entries.setdefault(phrase, _Entry(phrase, state, district, False))
         self._entries = entries
         self._known_states = set(rulebook.states.canonical)

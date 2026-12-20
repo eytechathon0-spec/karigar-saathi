@@ -1,0 +1,232 @@
+label: DEMO DATA
+description: >
+  Utterances a Moradabad artisan might say, written the way a speech recogniser returns them.
+  Conditions: clean Hinglish, Devanagari Hindi, English, recogniser noise (misspellings, number words,
+  English loanwords in Devanagari), negation, code-mixing and short answers to the current question.
+  Expected values list every scored fact the sentence states; anything else must not be extracted.
+cases:
+  - id: H01
+    condition: clean_hinglish
+    text: Main Moradabad mein peetal ka artware haath se banata hoon.
+    expect: {state: Uttar Pradesh, supply_category: goods, manufacturing_method: handmade}
+  - id: H02
+    condition: clean_hinglish
+    text: Jaipur aur Delhi bhi maal bhejta hoon.
+    known_state: Uttar Pradesh
+    expect: {inter_state_sales: true, supply_category: goods}
+  - id: H03
+    condition: clean_hinglish
+    text: Saal ka turnover 15 lakh hai.
+    expect: {annual_turnover: 1500000}
+  - id: H04
+    condition: clean_hinglish
+    text: Hum sirf Moradabad mein hi maal bechte hain.
+    expect: {state: Uttar Pradesh, supply_category: goods, inter_state_sales: false}
+  - id: H05
+    condition: clean_hinglish
+    text: Meesho aur Amazon pe bhi bechta hoon.
+    expect: {ecommerce_sales: true, supply_category: goods}
+  - id: H06
+    condition: clean_hinglish
+    text: PAN card hai mere paas, aadhaar bhi hai.
+    expect: {pan_available: true, aadhaar_available: true}
+  - id: H07
+    condition: clean_hinglish
+    text: Machine se press karke diye banata hoon, Delhi bhejta hoon.
+    known_state: Uttar Pradesh
+    expect: {manufacturing_method: machine, inter_state_sales: true, supply_category: goods}
+  - id: H08
+    condition: clean_hinglish
+    text: 80 percent kaam haath se hota hai baaki machine se.
+    expect: {manufacturing_method: mixed, handmade_percentage: 80}
+  - id: H09
+    condition: clean_hinglish
+    text: Mera turnover 1.5 crore hai aur poore India mein maal jaata hai.
+    known_state: Uttar Pradesh
+    expect: {annual_turnover: 15000000, inter_state_sales: true, supply_category: goods}
+  - id: H10
+    condition: clean_hinglish
+    text: Hamare paas pehle se GST number hai.
+    expect: {existing_gst_registration: true}
+  - id: D01
+    condition: devanagari
+    text: मैं मुरादाबाद में पीतल का सामान हाथ से बनाता हूँ।
+    expect: {state: Uttar Pradesh, supply_category: goods, manufacturing_method: handmade}
+  - id: D02
+    condition: devanagari
+    text: सालाना बिक्री २५ लाख है।
+    expect: {annual_turnover: 2500000}
+  - id: D03
+    condition: devanagari
+    text: दिल्ली और जयपुर माल भेजता हूँ।
+    known_state: Uttar Pradesh
+    expect: {inter_state_sales: true, supply_category: goods}
+  - id: D04
+    condition: devanagari
+    text: मेरे पास पैन कार्ड नहीं है।
+    expect: {pan_available: false}
+  - id: D05
+    condition: devanagari
+    text: ऑनलाइन नहीं बेचता, सिर्फ दुकान से।
+    expect: {ecommerce_sales: false}
+  - id: D06
+    condition: devanagari
+    text: मशीन से बनता है सब।
+    expect: {manufacturing_method: machine}
+  - id: D07
+    condition: devanagari
+    text: टर्नओवर डेढ़ करोड़ है।
+    expect: {annual_turnover: 15000000}
+  - id: E01
+    condition: english
+    text: I make handmade brass artware in Moradabad and ship to Jaipur.
+    expect: {state: Uttar Pradesh, manufacturing_method: handmade, inter_state_sales: true, supply_category: goods}
+  - id: E02
+    condition: english
+    text: Our annual turnover is 32 lakh rupees.
+    expect: {annual_turnover: 3200000}
+  - id: E03
+    condition: english
+    text: We don't sell online.
+    expect: {ecommerce_sales: false}
+  - id: E04
+    condition: english
+    text: We only sell within the state.
+    expect: {inter_state_sales: false, supply_category: goods}
+  - id: E05
+    condition: english
+    text: I already have a GSTIN.
+    expect: {existing_gst_registration: true}
+  - id: N01
+    condition: asr_noise
+    text: main muradabad me pital ka saman haat se banata hu
+    expect: {state: Uttar Pradesh, supply_category: goods, manufacturing_method: handmade}
+  - id: N02
+    condition: asr_noise
+    text: turn over pandrah lakh hai
+    expect: {annual_turnover: 1500000}
+  - id: N03
+    condition: asr_noise
+    text: saal ka 15 lac ka maal bikta hai
+    expect: {annual_turnover: 1500000, supply_category: goods}
+  - id: N04
+    condition: asr_noise
+    text: मैं हैंडमेड आर्टवेयर बनाता हूँ
+    expect: {manufacturing_method: handmade, supply_category: goods}
+  - id: N05
+    condition: asr_noise
+    text: अमेज़न पर बेचता हूँ
+    expect: {ecommerce_sales: true, supply_category: goods}
+  - id: N06
+    condition: asr_noise
+    text: jaipur bhejta hoon
+    known_state: Uttar Pradesh
+    expect: {inter_state_sales: true}
+  - id: N07
+    condition: asr_noise
+    text: turnover 15,00,000 hai
+    expect: {annual_turnover: 1500000}
+  - id: N08
+    condition: asr_noise
+    text: Rs 40L ka turnover hai saal ka
+    expect: {annual_turnover: 4000000}
+  - id: N09
+    condition: asr_noise
+    text: मोरादाबाद में रहता हूँ
+    expect: {state: Uttar Pradesh}
+  - id: N10
+    condition: asr_noise
+    text: online nai bechta
+    expect: {ecommerce_sales: false}
+  - id: G01
+    condition: negation
+    text: Amazon ya Flipkart kisi pe nahi bechta.
+    expect: {ecommerce_sales: false}
+  - id: G02
+    condition: negation
+    text: Haath ka kaam nahi hai, machine se hota hai.
+    expect: {manufacturing_method: machine}
+  - id: G03
+    condition: negation
+    text: State ke bahar maal nahi bhejta.
+    expect: {inter_state_sales: false, supply_category: goods}
+  - id: G04
+    condition: negation
+    text: GST number nahi hai abhi.
+    expect: {existing_gst_registration: false}
+  - id: G05
+    condition: negation
+    text: Amazon pe bechta hoon par Flipkart pe nahi.
+    expect: {ecommerce_sales: true, supply_category: goods}
+  - id: G06
+    condition: negation
+    text: Machine ka use nahi karta, sab haath se.
+    expect: {manufacturing_method: handmade}
+  - id: C01
+    condition: code_mixed
+    text: Basically main brass ka handicraft banata hoon, mostly Delhi supply karta hoon.
+    known_state: Uttar Pradesh
+    expect: {inter_state_sales: true, supply_category: goods}
+  - id: C02
+    condition: code_mixed
+    text: Mera yearly sales around 18 lakh hai.
+    expect: {annual_turnover: 1800000}
+  - id: C03
+    condition: code_mixed
+    text: Kuch kaam haath se aur kuch machine se, dono.
+    expect: {manufacturing_method: mixed}
+  - id: C04
+    condition: code_mixed
+    text: Polishing ki service bhi deta hoon aur saman bhi bechta hoon.
+    expect: {supply_category: mixed}
+  - id: C05
+    condition: code_mixed
+    text: Job work karta hoon, dusron ka maal polish karta hoon.
+    expect: {supply_category: job_work}
+  - id: Q01
+    condition: short_answer
+    expected_question: inter_state_sales
+    text: haan
+    expect: {inter_state_sales: true}
+  - id: Q02
+    condition: short_answer
+    expected_question: ecommerce_sales
+    text: nahi ji
+    expect: {ecommerce_sales: false}
+  - id: Q03
+    condition: short_answer
+    expected_question: annual_turnover
+    text: pata nahi
+    expect: {annual_turnover: UNKNOWN}
+  - id: Q04
+    condition: short_answer
+    expected_question: annual_turnover
+    text: "2500000"
+    expect: {annual_turnover: 2500000}
+  - id: Q05
+    condition: short_answer
+    expected_question: manufacturing_method
+    text: dono se
+    expect: {manufacturing_method: mixed}
+  - id: Q06
+    condition: short_answer
+    expected_question: state
+    text: Uttar Pradesh
+    expect: {state: Uttar Pradesh}
+  - id: Q07
+    condition: short_answer
+    expected_question: pan_available
+    text: हाँ है
+    expect: {pan_available: true}
+  - id: X01
+    condition: distractor
+    text: Machine 5 lakh ki li thi pichhle saal.
+    expect: {}
+  - id: X02
+    condition: distractor
+    text: GST registration kaise karwana hai?
+    expect: {}
+  - id: X03
+    condition: distractor
+    text: Namaste, kaise ho aap?
+    expect: {}

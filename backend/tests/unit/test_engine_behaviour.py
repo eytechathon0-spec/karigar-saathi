@@ -173,3 +173,19 @@ def test_human_review_never_recommends_a_registration_pathway() -> None:
     assert decision.recommended_pathways == [Pathway.HUMAN_REVIEW]
     assert decision.registration.ca_verification_required
     assert decision.unresolved_cases[0].questions_for_ca
+
+
+def test_possible_pathways_include_every_outcome_an_unknown_amount_allows() -> None:
+    handmade = {
+        "state": "Uttar Pradesh",
+        "supply_category": "goods",
+        "manufacturing_method": "handmade",
+        "inter_state_sales": True,
+        "ecommerce_sales": False,
+        "hsn_code": "741980",
+    }
+    decision = decide(handmade)
+    assert decision.status is DecisionStatus.INCOMPLETE
+    assert decision.possible_pathways == [Pathway.HANDICRAFT_EXEMPTION, Pathway.REGULAR_REGISTRATION]
+    local = decide({**handmade, "inter_state_sales": False})
+    assert local.possible_pathways == [Pathway.NOT_REQUIRED, Pathway.REGULAR_REGISTRATION]

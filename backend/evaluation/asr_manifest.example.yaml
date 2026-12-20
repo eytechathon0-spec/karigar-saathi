@@ -1,0 +1,27 @@
+label: DEMO DATA
+description: >
+  Copy this file to evaluation/audio/manifest.yaml and list your own recordings. Each clip needs the exact
+  words spoken (reference) and the facts a correct transcript should yield (expect). See RECORDING_GUIDE.md.
+clips:
+  - id: A01
+    file: A01_hinglish_quiet.m4a
+    language: hi-Latn
+    condition: quiet
+    speaker: S1
+    reference: Main Moradabad mein peetal ka artware haath se banata hoon. Jaipur bhi bhejta hoon.
+    expect: {state: Uttar Pradesh, manufacturing_method: handmade, inter_state_sales: true, supply_category: goods}
+  - id: A02
+    file: A02_hindi_street.m4a
+    language: hi
+    condition: street_noise
+    speaker: S2
+    reference: मेरा सालाना टर्नओवर पंद्रह लाख है।
+    expect: {annual_turnover: 1500000}
+  - id: A03
+    file: A03_answer_quiet.m4a
+    language: hi-Latn
+    condition: quiet
+    speaker: S1
+    expected_question: ecommerce_sales
+    reference: nahi, online nahi bechta
+    expect: {ecommerce_sales: false}

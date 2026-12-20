@@ -35,9 +35,10 @@ assistant is usable in any of these languages even where free-text understanding
 | 1 | Project setup, configuration, FastAPI, database models and migrations | Done |
 | 2 | Fact schema, YAML rulebook, deterministic rules engine, tests for all six scenarios | Done |
 | 2.5 | Demo assistant: rule-based Hinglish and Hindi fact extraction, conversation sessions, multilingual chat UI with voice input, Live State Panel, result card with citations, DEMO DATA scenarios | Done |
+| 2.6 | Whisper speech recognition (Groq, optional local faster-whisper, browser fallback), confirmation of unclear transcripts, evaluation suite with baseline and held-out set | Done |
 | 3 | RAG knowledge base over official notifications | Planned |
 | 4 | Gemini fact extraction with strict JSON schemas | Planned |
-| 5 | Voice: Bhashini ASR and TTS, Faster-Whisper fallback | Planned |
+| 5 | Bhashini ASR and TTS as an additional voice provider | Planned |
 | 6 | Document upload and OCR verification | Planned |
 | 7 | Authentication and saved assessments | Planned |
 | 8 | Readiness pack, mock REG-01 and escalation reports | Planned |
@@ -58,10 +59,12 @@ karigar-saathi/
 │   │   ├── domain/         fact catalog, fact sheet with history and conflicts, decision models
 │   │   ├── engine/         rulebook loader, three-valued conditions, evaluator
 │   │   ├── extraction/     rule-based fact extraction from English, Hindi and Hinglish text
+│   │   ├── speech/         Whisper transcription (Groq or local), domain prompts, quality checks
 │   │   ├── schemas/        request and response models
 │   │   ├── services/       evaluation, conversation sessions and the session store
 │   │   └── main.py         FastAPI application factory
 │   ├── rules/              versioned YAML rulebook (8 files)
+│   ├── evaluation/         extraction and speech benchmarks, recording guide, reports
 │   ├── migrations/         Alembic migrations
 │   ├── tests/              unit, scenario, API and database tests
 │   └── Dockerfile          Hugging Face Spaces image
@@ -122,7 +125,7 @@ online. **Start assessment** opens the assistant at `/assess`. In development, V
 `http://localhost:8000`.
 
 Shortcuts from the repository root: `make install`, `make migrate`, `make dev-backend`,
-`make dev-frontend`, `make test`, `make lint`.
+`make dev-frontend`, `make test`, `make lint`, `make eval`.
 
 ## Test the prototype
 
@@ -179,6 +182,59 @@ Phrases the extractor understands include amounts such as *15 lakh*, *1.5 crore*
 *haath se* / *machine se* / *dono*, marketplace names, *dusre state*, *sirf local*, *PAN card hai*,
 *pata nahi* (recorded as unknown, never as no) and short answers such as *haan* or *nahi* to the
 current question. Anything it cannot read is left untouched and the quick-answer buttons remain.
+
+### Voice
+
+The microphone button records audio in the browser and sends it to the backend, which transcribes it
+with **Whisper large-v3 on Groq**. To turn it on:
+
+1. Create a free API key at <https://console.groq.com>.
+2. Put it in `backend/.env` as `KS_GROQ_API_KEY=...`. Never put it in the frontend or in Git.
+3. Restart the backend. The chat footer changes from *Voice: browser speech recognition* to
+   *Voice: Whisper (whisper-large-v3)*.
+
+How a recording is handled:
+
+- Whisper receives a short domain prompt (Moradabad, peetal, HSN, lakh, Meesho and so on) in the script of
+  the chosen language, so these words come back spelled correctly.
+- Empty audio and the phrases Whisper is known to invent on silence ("Thank you for watching", "धन्यवाद")
+  are rejected as no speech.
+- If Whisper's confidence is below 55%, or the clip looks like silence, the transcript is **not** used.
+  The user sees "Did I hear this correctly?", can fix any word, and sends it.
+- Facts taken from speech never get a higher confidence than the transcript itself.
+- Each spoken message shows the model and confidence, and the API reports latency and estimated cost.
+
+Without a key the app still works: if `requirements-voice-local.txt` is installed it runs faster-whisper
+on the server (`KS_STT_PROVIDER=faster_whisper`), otherwise it falls back to the browser's speech
+recognition in Chrome and Edge.
+
+Cost: Groq charges USD 0.111 per hour of audio for Whisper large-v3 (USD 0.04 for large-v3-turbo), with a
+10-second minimum per request. A ten-turn spoken assessment therefore costs about USD 0.003, well under one rupee.
+
+### Evaluation
+
+```bash
+cd backend
+python -m evaluation.run_extraction_eval          # text benchmark, runs offline
+python -m evaluation.run_asr_eval                 # audio benchmark, needs recordings and a Groq key
+```
+
+`run_extraction_eval` scores the fact extractor against a keyword baseline on two sets of DEMO DATA
+utterances written the way a speech recogniser returns them (Hinglish, Devanagari, English, recogniser
+noise, negation, code-mixing, short answers and distractors):
+
+| Set | Utterances | Karigar Saathi F1 | Keyword baseline F1 |
+| --- | --- | --- | --- |
+| Development (used while building the extractor) | 53 | 99.4% | 69.9% |
+| Held-out (written afterwards, scored once, not tuned) | 25 | 96.7% | 61.5% |
+
+The held-out number is the honest estimate. Every failed case is listed in `evaluation/reports/`.
+
+`run_asr_eval` measures word and character error rate, fact accuracy on the transcripts, latency and
+cost for your own recordings. It compares Whisper large-v3 with and without the domain prompt, and
+against large-v3-turbo, and `--noise 0.03` adds pink noise to test noisy conditions. See
+`evaluation/RECORDING_GUIDE.md` for the 15 sentences to record and how to write the manifest.
+Recordings stay out of Git.
 
 ### Try the rules engine by hand
 
@@ -253,6 +309,8 @@ Things to try next:
 | PATCH | `/api/sessions/{id}/facts/{fact}` | Correct a fact from the fact panel |
 | POST | `/api/sessions/{id}/observations` | Record a structured observation, for example a value read from a document |
 | DELETE | `/api/sessions/{id}` | End an assessment and discard its facts |
+| POST | `/api/sessions/{id}/voice` | Upload a recording (multipart `audio`, `language`); transcribed and processed, or returned for confirmation |
+| GET | `/api/speech/status` | Whether server speech recognition is available, and which model |
 
 Errors use one shape: `{"error": {"code", "message", "details", "request_id"}}`. Every response carries
 an `X-Request-ID` header. Requests are rate limited per client and request bodies are size limited.
@@ -271,7 +329,12 @@ All settings are environment variables with the `KS_` prefix. See `backend/.env.
 | `KS_SESSION_TTL_MINUTES` | Idle time before an assessment is discarded | `360` |
 | `KS_MAX_SESSIONS` | Assessments kept in memory at once | `1000` |
 | `KS_MAX_TURNS_PER_SESSION` | Messages and answers per assessment | `200` |
-| `KS_GEMINI_API_KEY`, `KS_GROQ_API_KEY` | Fact extraction (Phase 4) | unset |
+| `KS_STT_PROVIDER` | `auto`, `groq`, `faster_whisper` or `none` | `auto` |
+| `KS_STT_MODEL` | Groq Whisper model | `whisper-large-v3` |
+| `KS_STT_LOCAL_MODEL` | faster-whisper model size | `small` |
+| `KS_MAX_AUDIO_SECONDS`, `KS_MAX_AUDIO_BYTES` | Recording limits | `30`, `5242880` |
+| `KS_GROQ_API_KEY` | Whisper speech recognition | unset |
+| `KS_GEMINI_API_KEY` | Fact extraction (Phase 4) | unset |
 | `KS_BHASHINI_USER_ID`, `KS_BHASHINI_API_KEY`, `KS_SARVAM_API_KEY` | Voice (Phase 5) | unset |
 | `KS_SUPABASE_URL`, `KS_SUPABASE_SERVICE_ROLE_KEY` | Document storage (Phase 6) | unset |
 | `KS_JWT_SECRET` | Authentication (Phase 7) | unset |
@@ -294,8 +357,10 @@ Frontend: `VITE_API_BASE_URL` (default `/api`). Secrets are never read by the fr
 - The prototype assesses registration for a single principal place of business and one PAN.
 - Free-text understanding uses a rule-based extractor for English, Hindi and Hinglish. Other interface
   languages rely on the quick-answer buttons until LLM extraction (Phase 4) is added.
-- Voice input and read-aloud use the browser's Web Speech API, which works best in Chrome and Edge.
-  Bhashini voice (Phase 5) will replace it.
+- Without a Groq key or local faster-whisper, voice input falls back to the browser's Web Speech API,
+  which works best in Chrome and Edge. Read-aloud always uses the browser's voices.
+- The audio benchmark has no numbers until the team records clips; the text benchmark uses DEMO DATA
+  utterances written by the developers, not real user speech.
 - Assessment sessions are held in server memory and expire after six hours of inactivity; they are not
   yet saved to the database. PAN and Aadhaar numbers in messages are masked before they are stored.
 - Interface translations should be reviewed by native speakers before real users see them. Legal

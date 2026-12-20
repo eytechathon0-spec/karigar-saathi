@@ -1,11 +1,16 @@
 import { useCallback, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useSpeechRecognition } from "../../hooks/useSpeechRecognition";
+import { useVoiceRecorder } from "../../hooks/useVoiceRecorder";
+import { format } from "../../i18n/languages";
 import { useI18n } from "../../i18n/useI18n";
-import type { InputMode } from "../../lib/types";
+import type { InputMode, SpeechStatus } from "../../lib/types";
 
 interface ComposerProps {
   disabled: boolean;
+  transcribing: boolean;
+  serverVoice: SpeechStatus | null;
   onSend: (text: string, mode: InputMode) => void;
+  onVoice: (audio: Blob) => void;
 }
 
 function MicIcon() {
@@ -13,6 +18,14 @@ function MicIcon() {
     <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
       <rect x="9" y="3" width="6" height="11" rx="3" />
       <path d="M5 11a7 7 0 0 0 14 0M12 18v3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function StopIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5" fill="currentColor">
+      <rect x="6" y="6" width="12" height="12" rx="2" />
     </svg>
   );
 }
@@ -25,12 +38,29 @@ function SendIcon() {
   );
 }
 
-export function Composer({ disabled, onSend }: ComposerProps) {
+export function Composer({ disabled, transcribing, serverVoice, onSend, onVoice }: ComposerProps) {
   const { t, language } = useI18n();
   const [text, setText] = useState("");
+  const useServer = serverVoice?.available === true;
+  const maxSeconds = serverVoice?.max_seconds ?? 30;
   const onSpoken = useCallback((spoken: string) => onSend(spoken, "spoken"), [onSend]);
-  const mic = useSpeechRecognition(language.speech, onSpoken);
-  const listening = mic.state === "listening";
+  const browser = useSpeechRecognition(language.speech, onSpoken);
+  const recorder = useVoiceRecorder(maxSeconds, onVoice);
+
+  const listening = useServer ? recorder.state === "recording" : browser.state === "listening";
+  const unsupported = useServer ? recorder.state === "unsupported" : browser.state === "unsupported";
+  const denied = useServer ? recorder.state === "denied" : browser.state === "denied";
+
+  const toggleMic = () => {
+    if (useServer) {
+      if (recorder.state === "recording") recorder.stop();
+      else void recorder.start();
+    } else if (browser.state === "listening") {
+      browser.stop();
+    } else {
+      browser.start();
+    }
+  };
 
   const submit = (event?: FormEvent) => {
     event?.preventDefault();
@@ -47,22 +77,39 @@ export function Composer({ disabled, onSend }: ComposerProps) {
     }
   };
 
-  const micMessage =
-    mic.state === "unsupported" ? t.chat.micUnsupported : mic.state === "denied" ? t.chat.micDenied : null;
+  const micMessage = unsupported ? t.chat.micUnsupported : denied ? t.chat.micDenied : null;
+  const engine = useServer
+    ? format(t.chat.engineServer, { model: serverVoice?.model ?? "" })
+    : t.chat.engineBrowser;
+
+  let status: string | null = null;
+  if (transcribing) status = t.chat.transcribing;
+  else if (useServer && recorder.state === "recording")
+    status = format(t.chat.recording, { seconds: recorder.seconds, max: maxSeconds });
+  else if (!useServer && browser.state === "listening") status = browser.interim || t.chat.listening;
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-2">
-      {listening ? (
-        <p aria-live="polite" className="flex items-center gap-2 text-sm font-semibold text-danger-700">
-          <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-danger-700" />
-          {mic.interim || t.chat.listening}
-        </p>
+      {status ? (
+        <div aria-live="polite" className="flex items-center gap-2 text-sm font-semibold text-danger-700">
+          <span className={`h-2.5 w-2.5 rounded-full ${transcribing ? "bg-brass-700" : "bg-danger-700"} animate-pulse`} />
+          <span className="flex-1">{status}</span>
+          {useServer && recorder.state === "recording" ? (
+            <button
+              type="button"
+              onClick={recorder.cancel}
+              className="rounded-lg px-2 py-1 text-xs font-semibold text-navy-800 hover:bg-navy-50"
+            >
+              {t.chat.cancelRecording}
+            </button>
+          ) : null}
+        </div>
       ) : null}
       <div className="flex items-end gap-2">
         <button
           type="button"
-          onClick={listening ? mic.stop : mic.start}
-          disabled={disabled || mic.state === "unsupported"}
+          onClick={toggleMic}
+          disabled={(disabled && !listening) || unsupported}
           aria-pressed={listening}
           aria-label={listening ? t.chat.micStop : t.chat.micStart}
           title={micMessage ?? (listening ? t.chat.micStop : t.chat.micStart)}
@@ -70,7 +117,7 @@ export function Composer({ disabled, onSend }: ComposerProps) {
             listening ? "bg-danger-700 ring-4 ring-danger-700/25" : "bg-brass-700 hover:bg-brass-500"
           }`}
         >
-          <MicIcon />
+          {listening ? <StopIcon /> : <MicIcon />}
         </button>
         <label htmlFor="composer" className="sr-only">
           {t.chat.placeholder}
@@ -95,7 +142,10 @@ export function Composer({ disabled, onSend }: ComposerProps) {
           <SendIcon />
         </button>
       </div>
-      <p className="text-xs text-navy-700">{micMessage ?? t.chat.languageHint}</p>
+      <p className="flex flex-wrap justify-between gap-x-3 text-xs text-navy-700">
+        <span>{micMessage ?? t.chat.languageHint}</span>
+        <span className="font-semibold">{engine}</span>
+      </p>
     </form>
   );
 }

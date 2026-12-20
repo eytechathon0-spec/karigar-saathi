@@ -1,0 +1,110 @@
+label: DEMO DATA
+description: >
+  Held-out utterances written after the extractor was tuned on extraction_cases.yaml. They were scored once
+  and the extractor was not changed afterwards, so this set estimates performance on unseen phrasing.
+cases:
+  - id: T01
+    condition: clean_hinglish
+    text: Hum log Sambhal mein pital ke bartan haath se banate hain.
+    expect: {state: Uttar Pradesh, manufacturing_method: handmade, supply_category: goods}
+  - id: T02
+    condition: clean_hinglish
+    text: Mumbai aur Kolkata ke dukandaron ko maal jaata hai.
+    known_state: Uttar Pradesh
+    expect: {inter_state_sales: true, supply_category: goods}
+  - id: T03
+    condition: clean_hinglish
+    text: Ek saal mein lagbhag 12 lakh ki bikri ho jaati hai.
+    expect: {annual_turnover: 1200000}
+  - id: T04
+    condition: clean_hinglish
+    text: Flipkart par apna store hai.
+    expect: {ecommerce_sales: true}
+  - id: T05
+    condition: clean_hinglish
+    text: Aadhaar se mobile number juda hua hai.
+    expect: {aadhaar_available: true}
+  - id: T06
+    condition: devanagari
+    text: हम रामपुर में रहते हैं और लखनऊ तक माल भेजते हैं।
+    expect: {state: Uttar Pradesh, supply_category: goods}
+  - id: T07
+    condition: devanagari
+    text: बिक्री साल की चालीस लाख के आसपास है।
+    expect: {annual_turnover: 4000000}
+  - id: T08
+    condition: devanagari
+    text: सारा काम मशीन से होता है।
+    expect: {manufacturing_method: machine}
+  - id: T09
+    condition: devanagari
+    text: हमारे पास जीएसटी नंबर पहले से है।
+    expect: {existing_gst_registration: true}
+  - id: T10
+    condition: english
+    text: My business is in Agra and I sell leather goods across India.
+    expect: {state: Uttar Pradesh, inter_state_sales: true, supply_category: goods}
+  - id: T11
+    condition: english
+    text: Last year our sales were about 22 lakh.
+    expect: {annual_turnover: 2200000}
+  - id: T12
+    condition: english
+    text: Everything is made by machine in our factory.
+    expect: {manufacturing_method: machine}
+  - id: T13
+    condition: english
+    text: I do not have a PAN card yet.
+    expect: {pan_available: false}
+  - id: T14
+    condition: asr_noise
+    text: hamara turn over takreeban bees lakh hai
+    expect: {annual_turnover: 2000000}
+  - id: T15
+    condition: asr_noise
+    text: amazan pe nahi bechte
+    expect: {ecommerce_sales: false}
+  - id: T16
+    condition: asr_noise
+    text: sab haat se banta hai machine nahi
+    expect: {manufacturing_method: handmade}
+  - id: T17
+    condition: asr_noise
+    text: delhi mumbai bhejte hai maal
+    known_state: Uttar Pradesh
+    expect: {inter_state_sales: true, supply_category: goods}
+  - id: T18
+    condition: negation
+    text: Kisi doosre rajya mein nahi bhejta, sab yahin bikta hai.
+    expect: {inter_state_sales: false}
+  - id: T19
+    condition: negation
+    text: Online wala kaam bilkul nahi karta.
+    expect: {ecommerce_sales: false}
+  - id: T20
+    condition: code_mixed
+    text: Mostly handmade hai, thoda finishing machine pe hoti hai.
+    expect: {manufacturing_method: mixed}
+  - id: T21
+    condition: code_mixed
+    text: Annual turnover approx 35 lakh hoga.
+    expect: {annual_turnover: 3500000}
+  - id: T22
+    condition: short_answer
+    expected_question: ecommerce_sales
+    text: haan ji, Meesho pe
+    expect: {ecommerce_sales: true}
+  - id: T23
+    condition: short_answer
+    expected_question: inter_state_sales
+    text: nahi, sirf local
+    expect: {inter_state_sales: false}
+  - id: T24
+    condition: short_answer
+    expected_question: annual_turnover
+    text: maloom nahi
+    expect: {annual_turnover: UNKNOWN}
+  - id: T25
+    condition: distractor
+    text: Dukaan ka kiraya 20 hazaar mahina hai.
+    expect: {}

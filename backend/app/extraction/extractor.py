@@ -188,6 +188,8 @@ class RuleBasedExtractor:
         for match in find(lx.JOB_WORK, segment):
             if not is_negated(segment, match):
                 signals.job_work = True
+        if contains(lx.GOODS_NOUNS, segment):
+            signals.goods = True
         for match in find(lx.GOODS, segment):
             if not is_negated(segment, match):
                 signals.goods = True
@@ -270,6 +272,8 @@ class RuleBasedExtractor:
             )
             return
         turnover_cue = contains(lx.TURNOVER_CUES, clause)
+        if contains(lx.PURCHASE_CUES, clause) and not contains(lx.STRONG_TURNOVER_CUES, clause):
+            return
         if tax:
             return
         if turnover_cue or expected is FactName.ANNUAL_TURNOVER:

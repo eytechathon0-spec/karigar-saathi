@@ -32,6 +32,13 @@ class Settings(BaseSettings):
     max_sessions: int = Field(default=1000, ge=1)
     max_turns_per_session: int = Field(default=200, ge=10)
 
+    stt_provider: Literal["auto", "groq", "faster_whisper", "none"] = "auto"
+    stt_model: str = "whisper-large-v3"
+    stt_local_model: str = "small"
+    stt_timeout_seconds: float = Field(default=20.0, gt=0)
+    max_audio_bytes: int = Field(default=5_242_880, ge=10_000)
+    max_audio_seconds: int = Field(default=30, ge=5, le=120)
+
     database_url: str = f"sqlite:///{BACKEND_ROOT / 'karigar_saathi.db'}"
     rules_dir: Path = BACKEND_ROOT / "rules"
 

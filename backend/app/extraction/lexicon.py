@@ -10,6 +10,10 @@ HANDMADE = keyword_pattern(
         "handmade",
         "hand made",
         "hand-made",
+        "haat se",
+        "hat se",
+        "हैंडमेड",
+        "हैंड मेड",
         "handcrafted",
         "hand crafted",
         "by hand",
@@ -22,6 +26,7 @@ HANDMADE = keyword_pattern(
 MACHINE = keyword_pattern(["machine*", "मशीन*", "automatic", "cnc", "factory made", "factory-made", "power press"])
 BOTH = keyword_pattern(["dono", "both", "दोनों", "mixed", "mix", "kuch haath kuch machine"])
 
+GOODS_NOUNS = keyword_pattern(["maal", "saman", "samaan", "goods", "products", "माल", "सामान"])
 GOODS = keyword_pattern(
     [
         "banata",
@@ -153,6 +158,9 @@ INTRA_ONLY = keyword_pattern(
         "only locally",
         "only within the state",
         "only within state",
+        "within the state",
+        "within my state",
+        "within state",
         "within the state only",
         "sirf up",
         "sirf up mein",
@@ -220,6 +228,45 @@ LOCATION_CUES = keyword_pattern(
 )
 SELL_CUES = keyword_pattern(["bech*", "बेच*", "sell*", "sale", "bikta", "bikri", "बिक्री"])
 
+STRONG_TURNOVER_CUES = keyword_pattern(
+    [
+        "turnover",
+        "turn over",
+        "टर्नओवर",
+        "sales",
+        "bikri",
+        "बिक्री",
+        "bikta",
+        "salana",
+        "saalana",
+        "सालाना",
+        "yearly",
+        "annual*",
+        "karobar",
+        "कारोबार",
+    ]
+)
+PURCHASE_CUES = keyword_pattern(
+    [
+        "li thi",
+        "li hai",
+        "liya",
+        "lee",
+        "kharid*",
+        "खरीद*",
+        "bought",
+        "purchase*",
+        "cost",
+        "keemat",
+        "kimat",
+        "kimmat",
+        "daam",
+        "loan",
+        "karza",
+        "kiraya",
+        "rent",
+    ]
+)
 TURNOVER_CUES = keyword_pattern(
     [
         "turnover",
