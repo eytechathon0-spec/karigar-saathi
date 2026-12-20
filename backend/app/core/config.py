@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     max_sessions: int = Field(default=1000, ge=1)
     max_turns_per_session: int = Field(default=200, ge=10)
 
+    token_ttl_hours: int = Field(default=168, ge=1, le=720)
+    account_store: Literal["database", "memory"] = "database"
+    auto_create_tables: bool = False
+
     stt_provider: Literal["auto", "groq", "faster_whisper", "none"] = "auto"
     stt_model: str = "whisper-large-v3"
     stt_local_model: str = "small"
@@ -52,6 +56,21 @@ class Settings(BaseSettings):
     bhashini_user_id: SecretStr | None = None
     bhashini_api_key: SecretStr | None = None
     sarvam_api_key: SecretStr | None = None
+
+    @field_validator(
+        "supabase_service_role_key",
+        "jwt_secret",
+        "gemini_api_key",
+        "groq_api_key",
+        "bhashini_user_id",
+        "bhashini_api_key",
+        "sarvam_api_key",
+        "supabase_url",
+        mode="before",
+    )
+    @classmethod
+    def _blank_is_unset(cls, value: object) -> object:
+        return None if isinstance(value, str) and not value.strip() else value
 
     @field_validator("environment", mode="before")
     @classmethod

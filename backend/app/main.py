@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import secrets
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import timedelta
@@ -8,6 +9,9 @@ from datetime import timedelta
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.accounts.security import TokenSigner
+from app.accounts.service import AccountService
+from app.accounts.store import AccountStore, InMemoryAccountStore
 from app.api.errors import register_exception_handlers
 from app.api.middleware import BodySizeLimitMiddleware, RateLimitMiddleware, RequestContextMiddleware
 from app.api.router import api_router
@@ -15,11 +19,33 @@ from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.core.rate_limit import TokenBucketLimiter
 from app.engine.rulebook import load_rulebook
-from app.services.conversation_service import ConversationService
-from app.services.session_store import SessionStore
+from app.policy import PolicyService
+from app.services.conversation_service import ConversationService, india_today
+from app.services.session_store import SessionStore, utc_now
 from app.speech import SpeechService, build_speech_service
 
 logger = logging.getLogger("karigar_saathi")
+
+
+def build_account_store(settings: Settings) -> AccountStore:
+    if settings.account_store == "memory":
+        return InMemoryAccountStore()
+    from app.accounts.sql_store import SqlAccountStore, build_engine
+
+    return SqlAccountStore(build_engine(settings.database_url), create_tables=settings.auto_create_tables)
+
+
+def build_signer(settings: Settings) -> TokenSigner:
+    ttl = timedelta(hours=settings.token_ttl_hours)
+    if settings.jwt_secret is not None:
+        secret = settings.jwt_secret.get_secret_value().encode()
+        if len(secret) < 32:
+            raise RuntimeError("KS_JWT_SECRET must be at least 32 characters")
+        return TokenSigner(secret, ttl)
+    if settings.is_production:
+        raise RuntimeError("KS_JWT_SECRET must be set in production")
+    logger.warning("KS_JWT_SECRET is not set; sign-ins will not survive a restart")
+    return TokenSigner(secrets.token_bytes(32), ttl)
 
 
 @asynccontextmanager
@@ -32,6 +58,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         SessionStore(ttl=timedelta(minutes=settings.session_ttl_minutes), max_sessions=settings.max_sessions),
         max_turns=settings.max_turns_per_session,
     )
+    store = build_account_store(settings)
+    app.state.accounts = AccountService(store, build_signer(settings), app.state.conversations, utc_now)
+    app.state.policy = PolicyService(store, utc_now, india_today)
+    try:
+        app.state.policy.check_rulebook(app.state.rulebook)
+    except Exception:
+        logger.exception("policy check failed; saved assessments were not re-evaluated")
     override: SpeechService | None = getattr(app.state, "speech_override", None)
     app.state.speech = override or build_speech_service(settings)
     logger.info(

@@ -2,8 +2,10 @@ from __future__ import annotations
 
 from fastapi import Request
 
+from app.accounts.service import AccountService
 from app.core.config import Settings
 from app.engine.rulebook import Rulebook
+from app.policy import PolicyService
 from app.services.conversation_service import ConversationService
 from app.speech import SpeechService
 
@@ -22,3 +24,11 @@ def get_conversation_service(request: Request) -> ConversationService:
 
 def get_speech_service(request: Request) -> SpeechService:
     return request.app.state.speech
+
+
+def get_account_service(request: Request) -> AccountService:
+    return request.app.state.accounts
+
+
+def get_policy_service(request: Request) -> PolicyService:
+    return request.app.state.policy

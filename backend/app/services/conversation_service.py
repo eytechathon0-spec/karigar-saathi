@@ -56,9 +56,11 @@ class ConversationService:
         self.extractor = extractor or RuleBasedExtractor(rulebook)
         self._today = today
 
-    def start(self) -> SessionView:
+    def start(self, sheet: FactSheet | None = None) -> SessionView:
         session = self.store.create()
         with session.lock:
+            if sheet is not None:
+                session.sheet = sheet
             self._evaluate(session)
             return self._view(session)
 
@@ -292,7 +294,7 @@ class ConversationService:
         if decision is None:
             raise RuntimeError("Session has not been evaluated")
         facts = [
-            _fact_view(session.sheet.record(spec.name))
+            fact_view(session.sheet.record(spec.name))
             for spec in sorted(FACT_CATALOG.values(), key=lambda s: s.priority)
             if spec.priority < CORE_PRIORITY_LIMIT or session.sheet.status(spec.name) is not FactStatus.PENDING
         ]
@@ -320,7 +322,7 @@ def _captured(record: FactRecord) -> CapturedFact:
     )
 
 
-def _fact_view(record: FactRecord) -> FactView:
+def fact_view(record: FactRecord) -> FactView:
     spec = fact_spec(record.name)
     return FactView(
         name=record.name,

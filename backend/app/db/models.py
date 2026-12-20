@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import BigInteger, DateTime, Float, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import BigInteger, Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, CreatedAtMixin, IdMixin, JSONType, utcnow
@@ -14,8 +14,16 @@ class User(IdMixin, CreatedAtMixin, Base):
 
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     preferred_language: Mapped[str] = mapped_column(String(16), nullable=False, default="hi-Latn")
+    phone: Mapped[str | None] = mapped_column(String(20), unique=True)
+    pin_hash: Mapped[str | None] = mapped_column(String(255))
+    consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    consent_version: Mapped[str | None] = mapped_column(String(16))
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    failed_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     sessions: Mapped[list[AssessmentSession]] = relationship(back_populates="user")
+    notifications: Mapped[list[Notification]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
 
 class AssessmentSession(IdMixin, CreatedAtMixin, Base):
@@ -24,6 +32,10 @@ class AssessmentSession(IdMixin, CreatedAtMixin, Base):
     user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
     session_status: Mapped[str] = mapped_column(String(32), nullable=False, default="active")
     current_pathway: Mapped[str | None] = mapped_column(String(48))
+    title: Mapped[str | None] = mapped_column(String(200))
+    conversation_id: Mapped[str | None] = mapped_column(String(64), index=True)
+    facts_snapshot: Mapped[Any] = mapped_column(JSONType)
+    ruleset_version: Mapped[str | None] = mapped_column(String(64))
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
     )
@@ -110,3 +122,27 @@ class AuditLog(IdMixin, Base):
     input_data: Mapped[Any] = mapped_column(JSONType)
     output_data: Mapped[Any] = mapped_column(JSONType)
     timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class Notification(IdMixin, CreatedAtMixin, Base):
+    __tablename__ = "notifications"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    session_id: Mapped[str | None] = mapped_column(ForeignKey("sessions.id", ondelete="SET NULL"))
+    kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    demo: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    payload: Mapped[Any] = mapped_column(JSONType, nullable=False)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    user: Mapped[User] = relationship(back_populates="notifications")
+
+
+class PolicyRun(IdMixin, CreatedAtMixin, Base):
+    __tablename__ = "policy_runs"
+
+    source: Mapped[str] = mapped_column(String(16), nullable=False)
+    scenario: Mapped[str | None] = mapped_column(String(64))
+    ruleset_before: Mapped[str | None] = mapped_column(String(64))
+    ruleset_after: Mapped[str] = mapped_column(String(64), nullable=False)
+    assessments_checked: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    notifications_created: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
