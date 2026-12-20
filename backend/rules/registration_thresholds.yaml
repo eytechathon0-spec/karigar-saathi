@@ -21,6 +21,22 @@ sources:
     effective_date: 2019-04-01
     source_url: "https://pib.gov.in/PressReleasePage.aspx?PRID=1567975"
     source_kind: official
+  schedule_ii: &src_schedule_ii
+    document_title: "CGST Act, 2017, Schedule II: activities to be treated as supply of goods or supply of services"
+    notification: "Section 7(1A) read with Schedule II, CGST Act, 2017"
+    clause: "Para 3: any treatment or process applied to another person's goods is a supply of services"
+    page: null
+    effective_date: 2017-07-01
+    source_url: "https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/acts/2017_CGST_act/active/chapter21/scheduleii_v1.00.html"
+    source_kind: official
+  n10_2017_it: &src_n10_2017_it
+    document_title: "PIB release on the 23rd GST Council meeting: exemption for small service providers"
+    notification: "Notification 10/2017-Integrated Tax"
+    clause: "Service providers within the services limit need not register even when supplying to other States"
+    page: null
+    effective_date: 2017-10-13
+    source_url: "https://gstcouncil.gov.in/sites/default/files/2024-10/23rd_gst_press_information_bureau.pdf"
+    source_kind: official
   services_threshold: &src_services
     document_title: "Registration requirement for handicraft suppliers under GST"
     notification: "Section 22(1) read with Notification 10/2017-Integrated Tax"
@@ -383,14 +399,13 @@ rules:
     ca_verification_required: false
 
   - id: REG-050
-    name: Job work within the State below the lower of the possible thresholds
+    name: Job work within the services threshold
     kind: pathway
     target: GST_REGISTRATION
     priority: 60
     conditions:
       all:
         - {fact: supply_category, eq: job_work}
-        - {fact: inter_state_sales, eq: false}
         - {fact: annual_turnover, lte: {threshold: services}}
     threshold: services
     exclusions: []
@@ -398,53 +413,26 @@ rules:
       pathway: NOT_REQUIRED
       verdict: NOT_APPLICABLE
       explanation: >-
-        The declared aggregate turnover of {annual_turnover} is within the {threshold_services}
-        services limit, which is the lower of the limits that could apply to job work in {state}.
-        Registration is not required under either reading. The applicable tax rate for the job
-        work remains to be confirmed by a CA.
+        Job work on goods owned by someone else is a supply of services under Schedule II, para 3
+        of the CGST Act. The declared aggregate turnover of {annual_turnover} is within the
+        {threshold_services} services limit in {state}, so registration is not required, including
+        for work done for clients in other States. The GST rate for the job work should be confirmed
+        with a CA if you register later.
     citation:
-      <<: *src_services
+      <<: *src_n10_2017_it
     effective_from: 2017-10-13
     effective_to: null
-    status: secondary_source
-    ca_verification_required: true
+    status: established
+    ca_verification_required: false
 
   - id: REG-051
-    name: Job work above the higher of the possible thresholds
+    name: Job work above the services threshold
     kind: pathway
     target: GST_REGISTRATION
     priority: 61
     conditions:
       all:
         - {fact: supply_category, eq: job_work}
-        - {fact: inter_state_sales, eq: false}
-        - {fact: annual_turnover, gt: {threshold: goods_exclusive}}
-    threshold: goods_exclusive
-    exclusions: []
-    outcome:
-      pathway: REGULAR_REGISTRATION
-      verdict: APPLICABLE
-      explanation: >-
-        The declared aggregate turnover of {annual_turnover} exceeds {threshold_goods_exclusive},
-        the higher of the limits that could apply to job work in {state}, so registration is
-        required under either reading. The applicable tax rate for the job work remains to be
-        confirmed by a CA.
-    citation:
-      <<: *src_n10_2019
-    effective_from: 2019-04-01
-    effective_to: null
-    status: established
-    ca_verification_required: true
-
-  - id: REG-052
-    name: Job work for other States above the services threshold
-    kind: pathway
-    target: GST_REGISTRATION
-    priority: 62
-    conditions:
-      all:
-        - {fact: supply_category, eq: job_work}
-        - {fact: inter_state_sales, eq: true}
         - {fact: annual_turnover, gt: {threshold: services}}
     threshold: services
     exclusions: []
@@ -452,14 +440,13 @@ rules:
       pathway: REGULAR_REGISTRATION
       verdict: APPLICABLE
       explanation: >-
-        The business does job work for clients in other States with an aggregate turnover of
-        {annual_turnover}. Read as a service, this exceeds the {threshold_services} services limit in
-        {state}; read as an inter-State supply of goods, registration is compulsory at any turnover.
-        Registration is required under either reading. The applicable tax rate for the job work
-        remains to be confirmed by a CA.
+        Job work on goods owned by someone else is a supply of services under Schedule II, para 3
+        of the CGST Act. The declared aggregate turnover of {annual_turnover} exceeds the
+        {threshold_services} services limit in {state}, so registration is required. The GST rate
+        depends on the industry the job work serves; confirm it with a CA.
     citation:
-      <<: *src_services
-    effective_from: 2017-10-13
+      <<: *src_schedule_ii
+    effective_from: 2017-07-01
     effective_to: null
-    status: secondary_source
+    status: established
     ca_verification_required: true

@@ -419,9 +419,12 @@ Things to try next:
   Otherwise the engine asks for exactly one missing fact, starting with the most decisive.
 - A conflict between spoken and documented values on a fact the rules depend on always blocks a
   final recommendation and produces escalation reasons with both values and their sources.
-- Three questions are deliberately left unresolved until a CA confirms them: handicraft exemption for
-  marketplace sales to other States, how mixed sellers count against the handicraft limit, and the
-  threshold and rate for job work on an exporter's material.
+- Some questions are deliberately left unresolved until a CA confirms them, for example the
+  handicraft exemption for marketplace sales to other States and how mixed sellers count against the
+  handicraft limit.
+- Job work on someone else's goods is a supply of services (CGST Act, Schedule II, para 3), so the
+  services limit decides registration, including for work done for clients in other States
+  (Notification 10/2017-Integrated Tax). Only the GST rate for job work is flagged for a CA.
 - The handicraft list is marked incomplete. An HSN code not found in it is treated as an unknown
   classification and escalated, never as proof that the goods are not handicrafts.
 - `evaluate_gst_pathway(facts, as_of=...)` is a pure function: same facts and date, same decision.

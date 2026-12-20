@@ -42,7 +42,17 @@ def test_required_unresolved_questions_are_encoded(rulebook) -> None:
     titles = {case.title for case in rulebook.cases.values()}
     assert "Handicraft exemption for marketplace sales to other States" in titles
     assert "Mixed seller counted against the handicraft limit" in titles
-    assert "Threshold and rate for polishing or finishing an exporter's material" in titles
+    assert "Goods and services supplier making inter-State supplies" in titles
+
+
+def test_job_work_registration_is_decided_not_escalated(rulebook) -> None:
+    job_work_rules = [r for r in rulebook.rules if "job_work" in str(r.conditions)]
+    assert {r.id for r in job_work_rules if r.kind == "pathway"} == {"REG-050", "REG-051"}
+    assert all(
+        r.outcome.pathway is not None and r.outcome.pathway.value != "HUMAN_REVIEW"
+        for r in job_work_rules
+        if r.kind == "pathway"
+    )
 
 
 def test_thresholds_cover_every_state(rulebook) -> None:

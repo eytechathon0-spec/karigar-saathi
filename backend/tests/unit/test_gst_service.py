@@ -39,4 +39,4 @@ def test_unknown_fact_rejected_by_schema() -> None:
 def test_rulebook_summary_lists_every_rule(rulebook) -> None:
     summary = summarize_rulebook(rulebook)
     assert {r.id for r in summary.rules} == {r.id for r in rulebook.rules}
-    assert {c.id for c in summary.unresolved_cases} >= {"UNR-001", "UNR-002", "UNR-003"}
+    assert {c.id for c in summary.unresolved_cases} >= {"UNR-001", "UNR-002", "UNR-004"}

@@ -164,9 +164,12 @@ def test_human_review_never_recommends_a_registration_pathway() -> None:
     decision = decide(
         {
             "state": "Uttar Pradesh",
-            "supply_category": "job_work",
-            "inter_state_sales": False,
-            "annual_turnover": 3_000_000,
+            "supply_category": "goods",
+            "manufacturing_method": "handmade",
+            "inter_state_sales": True,
+            "ecommerce_sales": True,
+            "hsn_code": "741980",
+            "annual_turnover": 1_000_000,
         }
     )
     assert decision.status is DecisionStatus.HUMAN_REVIEW
