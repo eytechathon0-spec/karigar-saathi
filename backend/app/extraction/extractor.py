@@ -27,6 +27,7 @@ KEYWORD_CONFIDENCE = 0.9
 ANSWER_CONFIDENCE = 0.95
 INFERRED_CONFIDENCE = 0.75
 GUESS_CONFIDENCE = 0.5
+FUZZY_PLACE_CONFIDENCE = 0.7
 SHORT_ANSWER_TOKENS = 8
 
 _FROM_WORDS = frozenset({"se", "से", "from"})
@@ -480,6 +481,12 @@ class RuleBasedExtractor:
             digits = re.sub(r"[\s.]", "", normalized)
             if digits.isdigit() and 2 <= len(digits) <= 8:
                 return ExtractedFact(expected, digits, ANSWER_CONFIDENCE)
+            return None
+        if expected in (FactName.STATE, FactName.INTER_STATE_DESTINATIONS) and short:
+            match = self.gazetteer.closest_state(normalized)
+            if match is not None:
+                value = match[0] if expected is FactName.STATE else [match[0]]
+                return ExtractedFact(expected, value, FUZZY_PLACE_CONFIDENCE, evidence=original.strip())
             return None
         if spec.kind is FactKind.TEXT and expected is not FactName.STATE:
             cleaned = " ".join(original.split()).strip(" .,!?")

@@ -310,6 +310,13 @@ carries DRAFT ONLY, NOT SUBMITTED TO ANY GOVERNMENT PORTAL, NOT GST APPROVAL.
 
 ### Voice
 
+Recording is built for short answers such as a State name. The microphone stays ready for 45 seconds
+after each answer so the first syllable is not lost, recording continues for a moment after you tap
+stop, and it ends by itself about a second after you stop speaking. Whisper is given a hint that
+matches the question being asked: State names for the State question, amounts for turnover, yes and
+no for yes-or-no questions. A misheard State name such as "Asam" or "West Bangal" is matched to the
+nearest State only when the State question is being answered, and shown so it can be corrected.
+
 The microphone button records audio in the browser and sends it to the backend, which transcribes it
 with **Whisper large-v3 on Groq**. To turn it on:
 

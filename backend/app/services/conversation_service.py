@@ -72,6 +72,12 @@ class ConversationService:
             self._evaluate(session)
             return self._view(session)
 
+    def expected_fact(self, session_id: str) -> FactName | None:
+        session = self.store.get(session_id)
+        with session.lock:
+            question = self._question(session)
+            return question.fact if question else None
+
     def view(self, session_id: str) -> SessionView:
         session = self.store.get(session_id)
         with session.lock:

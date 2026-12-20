@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 
 from app.engine.rulebook import Rulebook
 from app.extraction.text import WORD_CHARS
@@ -165,6 +166,41 @@ class _Entry:
     short: bool
 
 
+SPOKEN_VARIANTS: dict[str, str] = {
+    "asom": "Assam",
+    "asam": "Assam",
+    "aasam": "Assam",
+    "assaam": "Assam",
+    "আসাম": "Assam",
+    "অসম": "Assam",
+    "bengal": "West Bengal",
+    "west bangal": "West Bengal",
+    "vest bengal": "West Bengal",
+    "paschim banga": "West Bengal",
+    "paschim bangal": "West Bengal",
+    "pashchim bangal": "West Bengal",
+    "paschimbanga": "West Bengal",
+    "পশ্চিমবঙ্গ": "West Bengal",
+    "পশ্চিম বঙ্গ": "West Bengal",
+    "bengol": "West Bengal",
+    "odisa": "Odisha",
+    "orisa": "Odisha",
+    "rajastan": "Rajasthan",
+    "maharastra": "Maharashtra",
+    "tamilnadu": "Tamil Nadu",
+    "karnatak": "Karnataka",
+    "telengana": "Telangana",
+    "jharkand": "Jharkhand",
+    "chattisgarh": "Chhattisgarh",
+    "chhatisgarh": "Chhattisgarh",
+    "uttarpradesh": "Uttar Pradesh",
+    "madhyapradesh": "Madhya Pradesh",
+    "himachal": "Himachal Pradesh",
+}
+FUZZY_MIN_RATIO = 0.8
+FUZZY_MAX_WORDS = 4
+
+
 class Gazetteer:
     def __init__(self, rulebook: Rulebook) -> None:
         entries: dict[str, _Entry] = {}
@@ -175,6 +211,8 @@ class Gazetteer:
             short = len(phrase.replace(".", "").replace(" ", "")) <= 3
             entries.setdefault(phrase, _Entry(phrase, state, None, short))
         for phrase, state in HINDI_STATE_NAMES.items():
+            entries.setdefault(phrase, _Entry(phrase, state, None, False))
+        for phrase, state in SPOKEN_VARIANTS.items():
             entries.setdefault(phrase, _Entry(phrase, state, None, False))
         for phrase, state in CITIES.items():
             district = CITY_NAMES_EN.get(phrase) or (phrase.title() if phrase.isascii() else None)
@@ -197,6 +235,23 @@ class Gazetteer:
                 continue
             mentions.append(PlaceMention(entry.state, entry.district, match.start(), match.end(), match.group(0)))
         return mentions
+
+    def closest_state(self, text: str) -> tuple[str, float] | None:
+        words = re.findall(rf"[{WORD_CHARS}]+", text.casefold())
+        if not words or len(words) > FUZZY_MAX_WORDS:
+            return None
+        phrases = {" ".join(words[i:j]) for i in range(len(words)) for j in range(i + 1, min(len(words), i + 3) + 1)}
+        best: tuple[str, float] | None = None
+        for phrase in phrases:
+            if len(phrase.replace(" ", "")) < 4:
+                continue
+            for key, entry in self._entries.items():
+                if entry.short or entry.district is not None or entry.state not in self._known_states:
+                    continue
+                ratio = SequenceMatcher(None, phrase, key).ratio()
+                if ratio >= FUZZY_MIN_RATIO and (best is None or ratio > best[1]):
+                    best = (entry.state, round(ratio, 3))
+        return best
 
     @staticmethod
     def _short_alias_confirmed(text: str, end: int, phrase: str, original: str) -> bool:

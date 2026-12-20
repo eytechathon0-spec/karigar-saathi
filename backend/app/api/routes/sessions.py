@@ -137,9 +137,12 @@ async def send_voice(
     language: Annotated[str, Form(max_length=10)] = "hi",
 ) -> VoiceTurnResponse:
     service.ensure(session_id)
+    expected = service.expected_fact(session_id)
     data = await audio.read(speech.max_bytes + 1)
     try:
-        assessment = await speech.transcribe(data, audio.content_type, language)
+        assessment = await speech.transcribe(
+            data, audio.content_type, language, expected.value if expected is not None else None
+        )
     except SpeechError as exc:
         raise SpeechRequestError(exc) from exc
     transcript = assessment.transcript

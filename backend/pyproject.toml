@@ -1,6 +1,6 @@
 [project]
 name = "karigar-saathi-backend"
-version = "0.8.0"
+version = "0.8.1"
 description = "Voice-first GST registration navigator for Moradabad brass handicraft makers"
 requires-python = ">=3.11"
 readme = "../README.md"

@@ -136,3 +136,19 @@ def test_speech_confidence_caps_fact_confidence(rulebook) -> None:
     assert captured.confidence == 0.5
     assert captured.status.value == "uncertain"
     assert response.turn.speech == meta
+
+
+def test_prompt_follows_the_question_being_asked() -> None:
+    assert "Assam. West Bengal" in domain_prompt("hi-Latn", "state")
+    assert "असम। पश्चिम बंगाल" in domain_prompt("hi", "inter_state_destinations")
+    assert "Moradabad" not in domain_prompt("en", "state")
+    assert "lakh" in domain_prompt("hi-Latn", "annual_turnover")
+    assert domain_prompt("hi", "ecommerce_sales").startswith("हाँ")
+    assert domain_prompt("ta", "ecommerce_sales") == domain_prompt("ta")
+    assert "Moradabad" in domain_prompt("hi-Latn", None)
+
+
+def test_service_sends_the_question_prompt() -> None:
+    fake = FakeTranscriber(text="Assam")
+    run(service(fake).transcribe(AUDIO, "audio/webm", "hi-Latn", "state"))
+    assert fake.calls[0]["prompt"].startswith("Uttar Pradesh. Rajasthan")

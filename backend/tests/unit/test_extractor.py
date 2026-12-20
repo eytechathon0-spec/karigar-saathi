@@ -223,3 +223,34 @@ def test_negation_stops_at_the_verb(extractor: RuleBasedExtractor) -> None:
     found = values(extractor, "Amazon pe bechta hoon par Flipkart pe nahi")
     assert found["ecommerce_sales"] is True
     assert found["marketplace_name"] == ["Amazon"]
+
+
+@pytest.mark.parametrize(
+    ("text", "state"),
+    [
+        ("Asam", "Assam"),
+        ("West Bangal", "West Bengal"),
+        ("Paschim Banga", "West Bengal"),
+        ("Assem", "Assam"),
+        ("Bengaal", "West Bengal"),
+        ("Utter Pradesh", "Uttar Pradesh"),
+        ("Gujrat", "Gujarat"),
+        ("Kerela", "Kerala"),
+    ],
+)
+def test_misheard_state_names_are_matched(extractor: RuleBasedExtractor, text: str, state: str) -> None:
+    assert values(extractor, text, expected="state")["state"] == state
+
+
+@pytest.mark.parametrize("text", ["Awesome", "hello", "Banana", "yes"])
+def test_non_places_are_not_forced_into_a_state(extractor: RuleBasedExtractor, text: str) -> None:
+    assert "state" not in values(extractor, text, expected="state")
+
+
+def test_fuzzy_state_match_needs_the_state_question(extractor: RuleBasedExtractor) -> None:
+    assert "state" not in values(extractor, "Assem")
+
+
+def test_misheard_destination_answer(extractor: RuleBasedExtractor) -> None:
+    found = values(extractor, "Bengaal", expected="inter_state_destinations", known=KnownFacts(state="Uttar Pradesh"))
+    assert found["inter_state_destinations"] == ["West Bengal"]

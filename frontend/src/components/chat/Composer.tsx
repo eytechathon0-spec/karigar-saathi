@@ -48,14 +48,15 @@ export function Composer({ disabled, transcribing, llmAvailable, serverVoice, on
   const browser = useSpeechRecognition(language.speech, onSpoken);
   const recorder = useVoiceRecorder(maxSeconds, onVoice);
 
-  const listening = useServer ? recorder.state === "recording" : browser.state === "listening";
+  const recording = recorder.state === "starting" || recorder.state === "recording" || recorder.state === "finishing";
+  const listening = useServer ? recording : browser.state === "listening";
   const unsupported = useServer ? recorder.state === "unsupported" : browser.state === "unsupported";
   const denied = useServer ? recorder.state === "denied" : browser.state === "denied";
 
   const toggleMic = () => {
     if (useServer) {
       if (recorder.state === "recording") recorder.stop();
-      else void recorder.start();
+      else if (!recording) void recorder.start();
     } else if (browser.state === "listening") {
       browser.stop();
     } else {
@@ -85,17 +86,36 @@ export function Composer({ disabled, transcribing, llmAvailable, serverVoice, on
 
   let status: string | null = null;
   if (transcribing) status = t.chat.transcribing;
-  else if (useServer && recorder.state === "recording")
-    status = format(t.chat.recording, { seconds: recorder.seconds, max: maxSeconds });
+  else if (useServer && recorder.state === "starting") status = t.chat.micStarting;
+  else if (useServer && (recorder.state === "recording" || recorder.state === "finishing"))
+    status = format(t.chat.recordingAuto, { seconds: recorder.seconds });
+  else if (useServer && recorder.notice === "no_speech") status = t.chat.noSpeechHeard;
   else if (!useServer && browser.state === "listening") status = browser.interim || t.chat.listening;
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-2">
       {status ? (
-        <div aria-live="polite" className="flex items-center gap-2 text-sm font-semibold text-danger-700">
-          <span className={`h-2.5 w-2.5 rounded-full ${transcribing ? "bg-brass-700" : "bg-danger-700"} animate-pulse`} />
+        <div
+          aria-live="polite"
+          className={`flex items-center gap-2 text-sm font-semibold ${
+            recorder.notice === "no_speech" && !listening ? "text-warning-700" : "text-ink-800"
+          }`}
+        >
+          {useServer && recorder.state !== "idle" && listening ? (
+            <span className="flex h-5 items-end gap-0.5" aria-hidden="true">
+              {[0.35, 0.7, 1, 0.7, 0.35].map((weight, index) => (
+                <span
+                  key={index}
+                  className={`w-1 rounded-full transition-[height] duration-75 ${recorder.state === "starting" ? "bg-ink-100" : "bg-danger-700"}`}
+                  style={{ height: `${Math.max(3, Math.min(20, 3 + recorder.level * 22 * weight))}px` }}
+                />
+              ))}
+            </span>
+          ) : (
+            <span className={`h-2.5 w-2.5 rounded-full ${transcribing ? "animate-pulse bg-brass-700" : "bg-warning-700"}`} />
+          )}
           <span className="flex-1">{status}</span>
-          {useServer && recorder.state === "recording" ? (
+          {useServer && (recorder.state === "recording" || recorder.state === "starting") ? (
             <button
               type="button"
               onClick={recorder.cancel}

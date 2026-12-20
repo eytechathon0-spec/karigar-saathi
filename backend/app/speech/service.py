@@ -82,7 +82,9 @@ class SpeechService:
     def available(self) -> bool:
         return self.transcriber is not None
 
-    async def transcribe(self, audio: bytes, content_type: str | None, ui_language: str) -> TranscriptAssessment:
+    async def transcribe(
+        self, audio: bytes, content_type: str | None, ui_language: str, expected: str | None = None
+    ) -> TranscriptAssessment:
         if self.transcriber is None:
             raise SpeechError("Server speech recognition is not configured.", code="speech_unavailable")
         kind = base_content_type(content_type)
@@ -97,7 +99,7 @@ class SpeechService:
             filename=f"speech{EXTENSIONS.get(kind, '.webm')}",
             content_type=kind,
             language=whisper_language(ui_language),
-            prompt=domain_prompt(ui_language),
+            prompt=domain_prompt(ui_language, expected),
         )
         if not transcript.text or is_hallucination(transcript.text):
             raise SpeechError("No speech was detected.", code="speech_no_speech")
