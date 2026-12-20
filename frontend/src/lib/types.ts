@@ -145,7 +145,7 @@ export interface QuestionPrompt {
 }
 
 export type InputMode = "typed" | "spoken";
-export type TurnKind = "message" | "answer" | "edit" | "observation";
+export type TurnKind = "message" | "answer" | "edit" | "observation" | "document";
 
 export interface CapturedFact {
   fact: FactName;
@@ -218,6 +218,99 @@ export interface SessionView {
   decision: GSTDecision;
   question: QuestionPrompt | null;
   turns: TurnSummary[];
+  documents?: DocumentView[];
+  checklist?: DocumentChecklist | null;
+}
+
+export type DocumentType =
+  | "pan_card"
+  | "aadhaar"
+  | "utility_bill"
+  | "property_tax"
+  | "rent_agreement"
+  | "rent_undertaking"
+  | "consent_letter"
+  | "bank_proof"
+  | "sales_register"
+  | "unknown";
+
+export interface DocumentField {
+  key: string;
+  label: string;
+  value: string;
+  confidence: number;
+}
+
+export interface DocumentFact {
+  fact: FactName;
+  label: string;
+  value: FactValue;
+  display: string;
+  confidence: number;
+  evidence: string;
+  applied: boolean;
+}
+
+export interface DocumentIssue {
+  code: string;
+  severity: "info" | "warning" | "problem";
+  message: string;
+}
+
+export interface DocumentView {
+  id: string;
+  document_type: DocumentType;
+  label: string;
+  declared_type: DocumentType | null;
+  file_name: string | null;
+  file_format: string;
+  pages: number;
+  reader: string;
+  read_confidence: number;
+  quality: "good" | "fair" | "poor";
+  status: "read" | "needs_review" | "unreadable";
+  fields: DocumentField[];
+  facts: DocumentFact[];
+  issues: DocumentIssue[];
+  latency_ms: number;
+  uploaded_at: string;
+  stored: boolean;
+}
+
+export type ChecklistStatus = "ready" | "check" | "missing" | "keep_ready" | "later" | "optional" | "not_uploaded";
+
+export interface ChecklistItem {
+  id: string;
+  title: string;
+  detail: string;
+  need: "required" | "keep_ready" | "later" | "optional" | "not_uploaded";
+  status: ChecklistStatus;
+  accepts: DocumentType[];
+  document_ids: string[];
+  citation: Citation | null;
+}
+
+export interface DocumentChecklist {
+  version: string;
+  constitution: string;
+  context: "needed" | "maybe" | "not_needed";
+  items: ChecklistItem[];
+}
+
+export interface DocumentUploadResponse {
+  document: DocumentView;
+  session: SessionView;
+}
+
+export interface DocumentReadStatus {
+  available: boolean;
+  reader: string;
+  languages: string[];
+  max_bytes: number;
+  max_pages: number;
+  per_session: number;
+  accepted: string[];
+  checklist_version: string;
 }
 
 export interface TurnResponse {

@@ -41,14 +41,17 @@ function UserBubble({ entry }: { entry: UserEntry }) {
   } else if (entry.kind === "edit") {
     tag = t.sources.manual_edit;
     body = `${t.facts[entry.fact]}: ${formatValue(entry.factKind, entry.value, t)}`;
+  } else if (entry.kind === "upload") {
+    tag = t.sources.document;
+    body = format(t.docs.usedFrom, { document: entry.label });
   } else {
     tag = `${t.sources.document} · ${t.demo.label}`;
     body = `${entry.reference} → ${t.facts[entry.fact]}: ${formatValue(entry.factKind, entry.value, t)}`;
   }
   return (
     <div className="flex justify-end">
-      <div className="max-w-[85%] rounded-2xl rounded-ee-md bg-navy-800 px-4 py-2.5 text-cream-50 shadow-sm">
-        {tag ? <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-wide text-brass-100">{tag}</p> : null}
+      <div className="max-w-[85%] rounded-2xl rounded-ee-md bg-ink-800 px-4 py-2.5 text-paper-50">
+        {tag ? <p className="mb-0.5 text-xs font-semibold text-brass-300">{tag}</p> : null}
         <p className="whitespace-pre-wrap break-words">{body}</p>
         {footnote ? <p className="mt-1 text-[11px] text-brass-100">{footnote}</p> : null}
       </div>
@@ -71,7 +74,7 @@ function PendingCard({
   const [text, setText] = useState(pending.text);
   return (
     <section aria-label={t.chat.heardTitle} className="rounded-2xl border border-warning-700/40 bg-warning-50 p-3">
-      <p className="font-semibold text-navy-900">{t.chat.heardTitle}</p>
+      <p className="font-semibold text-ink-900">{t.chat.heardTitle}</p>
       <p className="text-sm text-warning-700">
         {pending.reason === "possible_silence" ? t.chat.silenceHelp : t.chat.heardHelp}
       </p>
@@ -79,14 +82,14 @@ function PendingCard({
         value={text}
         rows={2}
         onChange={(event) => setText(event.target.value)}
-        className="mt-2 w-full resize-none rounded-xl border border-navy-700/30 bg-white px-3 py-2 text-base text-navy-900"
+        className="mt-2 w-full resize-none rounded-xl border border-ink-700/30 bg-white px-3 py-2 text-base text-ink-900"
       />
       <div className="mt-2 flex flex-wrap gap-2">
         <button
           type="button"
           disabled={disabled || !text.trim()}
           onClick={() => onSend(text)}
-          className="min-h-11 rounded-full bg-navy-800 px-5 text-sm font-semibold text-cream-50 disabled:opacity-50"
+          className="min-h-11 rounded-full bg-ink-800 px-5 text-sm font-semibold text-paper-50 disabled:opacity-50"
         >
           {t.chat.sendHeard}
         </button>
@@ -94,7 +97,7 @@ function PendingCard({
           type="button"
           disabled={disabled}
           onClick={onDiscard}
-          className="min-h-11 rounded-full border border-navy-700/30 bg-white px-5 text-sm font-semibold text-navy-800"
+          className="min-h-11 rounded-full border border-ink-700/30 bg-white px-5 text-sm font-semibold text-ink-800"
         >
           {t.chat.discard}
         </button>
@@ -107,19 +110,19 @@ function AssistantBubble({ entry }: { entry: AssistantEntry }) {
   const { t } = useI18n();
   const reply = composeReply(entry, t);
   const tone =
-    entry.kind === "error" ? "border-danger-700/40 bg-danger-50" : "border-navy-100 bg-white";
+    entry.kind === "error" ? "border-danger-700/40 bg-danger-50" : "border-ink-100 bg-white";
   return (
     <div className="flex justify-start">
-      <div className={`max-w-[90%] rounded-2xl rounded-es-md border px-4 py-3 shadow-sm ${tone}`}>
-        <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-brass-700">{t.chat.assistant}</p>
+      <div className={`max-w-[90%] rounded-2xl rounded-es-md border px-4 py-3 ${tone}`}>
+        <p className="mb-1 text-xs font-semibold text-brass-700">{t.chat.assistant}</p>
         {reply.lines.map((line) => (
-          <p key={line} className="text-navy-900">
+          <p key={line} className="text-ink-900">
             {line}
           </p>
         ))}
         {reply.noted.length ? (
           <div className="mt-2">
-            <p className="text-sm font-semibold text-navy-700">{t.chat.noted}</p>
+            <p className="text-sm font-semibold text-ink-700">{t.chat.noted}</p>
             <ul className="mt-1 flex flex-wrap gap-1.5">
               {reply.noted.map((item) => (
                 <li
@@ -133,7 +136,7 @@ function AssistantBubble({ entry }: { entry: AssistantEntry }) {
                   {item.byModel ? (
                     <span
                       title={t.chat.aiTitle}
-                      className="ms-1.5 rounded bg-navy-800 px-1 py-px align-middle text-[10px] font-bold text-cream-50"
+                      className="ms-1.5 rounded bg-ink-800 px-1 py-px align-middle text-[10px] font-bold text-paper-50"
                     >
                       {t.chat.aiBadge}
                     </span>
@@ -144,10 +147,10 @@ function AssistantBubble({ entry }: { entry: AssistantEntry }) {
           </div>
         ) : null}
         {reply.pathway ? (
-          <p className="mt-2 rounded-xl bg-navy-800 px-3 py-2 font-semibold text-cream-50">{reply.pathway}</p>
+          <p className="mt-2 rounded-lg border border-brass-500/50 bg-brass-100 px-3 py-2 font-semibold text-brass-900">{reply.pathway}</p>
         ) : null}
         {reply.question ? (
-          <p className="mt-2 text-lg font-semibold leading-snug text-navy-900">
+          <p className="mt-2 text-lg font-semibold leading-snug text-ink-900">
             {reply.questionReason === "clarification" ? (
               <span className="me-1 text-warning-700">{t.chat.clarify}</span>
             ) : null}
@@ -242,10 +245,10 @@ export function ChatPanel({ assessment, states, llmAvailable, speechStatus, onVo
   };
 
   return (
-    <section aria-label={t.chat.title} className="flex h-full min-h-0 flex-col rounded-3xl bg-cream-100/70 ring-1 ring-navy-100">
-      <div className="flex items-center justify-between gap-3 border-b border-navy-100 px-4 py-3">
+    <section aria-label={t.chat.title} className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl bg-paper-100/60 ring-1 ring-ink-100">
+      <div className="flex items-center justify-between gap-3 border-b border-ink-100 px-4 py-3">
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-bold text-navy-900">{t.chat.title}</h2>
+          <h2 className="text-lg font-bold text-ink-900">{t.chat.title}</h2>
           {session ? (
             <div className="mt-1 flex items-center gap-2">
               <div
@@ -254,19 +257,19 @@ export function ChatPanel({ assessment, states, llmAvailable, speechStatus, onVo
                 aria-valuemax={100}
                 aria-valuenow={progress}
                 aria-label={format(t.chat.progress, { known, total: relevant.length })}
-                className="h-2 w-32 overflow-hidden rounded-full bg-navy-100"
+                className="h-2 w-32 overflow-hidden rounded-full bg-ink-100"
               >
                 <div className="h-full rounded-full bg-success-700 transition-all duration-500" style={{ width: `${progress}%` }} />
               </div>
-              <span className="text-xs text-navy-700">{format(t.chat.progress, { known, total: relevant.length })}</span>
+              <span className="text-xs text-ink-700">{format(t.chat.progress, { known, total: relevant.length })}</span>
             </div>
           ) : null}
         </div>
         {canReadAloud ? (
-          <label className="flex cursor-pointer items-center gap-2 text-sm text-navy-700">
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-ink-700">
             <input
               type="checkbox"
-              className="h-4 w-4 accent-navy-800"
+              className="h-4 w-4 accent-ink-800"
               checked={speakReplies}
               onChange={(event) => toggleSpeak(event.target.checked)}
             />
@@ -289,14 +292,14 @@ export function ChatPanel({ assessment, states, llmAvailable, speechStatus, onVo
         )}
         {busy ? (
           <div className="flex justify-start">
-            <p className="rounded-2xl bg-white px-4 py-2 text-sm text-navy-700 shadow-sm ring-1 ring-navy-100">
+            <p className="rounded-2xl bg-white px-4 py-2 text-sm text-ink-700 ring-1 ring-ink-100">
               <span className="inline-block animate-pulse">{t.chat.thinking}</span>
             </p>
           </div>
         ) : null}
         <div ref={endRef} />
       </div>
-      <div className="space-y-3 border-t border-navy-100 bg-cream-50/80 px-4 py-3">
+      <div className="space-y-3 border-t border-ink-100 bg-paper-50/80 px-4 py-3">
         {pending ? (
           <PendingCard
             key={pending.text}

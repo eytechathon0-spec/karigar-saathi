@@ -1,6 +1,9 @@
 import type {
   AssessmentSummary,
   AuthResponse,
+  DocumentReadStatus,
+  DocumentType,
+  DocumentUploadResponse,
   FactCatalog,
   FactName,
   FactValue,
@@ -251,4 +254,47 @@ export function fetchScenarios(): Promise<ScenarioView[]> {
 
 export function simulatePolicy(scenario: string): Promise<SimulationResult> {
   return request<SimulationResult>("/me/policy-simulations", { method: "POST", ...json({ scenario }) });
+}
+
+const UPLOAD_TIMEOUT_MS = 90000;
+
+export function uploadDocument(id: string, file: File, documentType?: DocumentType): Promise<DocumentUploadResponse> {
+  const form = new FormData();
+  form.append("file", file, file.name || "document");
+  if (documentType) form.append("document_type", documentType);
+  return request<DocumentUploadResponse>(
+    `/sessions/${encodeURIComponent(id)}/documents`,
+    { method: "POST", body: form },
+    undefined,
+    UPLOAD_TIMEOUT_MS,
+  );
+}
+
+export function applyDocument(id: string, documentId: string, facts?: FactName[]): Promise<TurnResponse> {
+  return request<TurnResponse>(`/sessions/${encodeURIComponent(id)}/documents/${encodeURIComponent(documentId)}/apply`, {
+    method: "POST",
+    body: JSON.stringify(facts ? { facts } : {}),
+  });
+}
+
+export function removeDocument(id: string, documentId: string): Promise<SessionView> {
+  return request<SessionView>(`/sessions/${encodeURIComponent(id)}/documents/${encodeURIComponent(documentId)}`, {
+    method: "DELETE",
+  });
+}
+
+export function fetchDocumentStatus(signal?: AbortSignal): Promise<DocumentReadStatus> {
+  return request<DocumentReadStatus>("/documents/status", {}, signal);
+}
+
+export async function downloadReadinessPack(id: string): Promise<{ blob: Blob; fileName: string }> {
+  const response = await fetch(`${apiBaseUrl}/sessions/${encodeURIComponent(id)}/report.pdf`, {
+    headers: { Accept: "application/pdf" },
+  });
+  if (!response.ok) {
+    throw new ApiError(response.status, "report_failed", response.statusText);
+  }
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const match = /filename="([^"]+)"/.exec(disposition);
+  return { blob: await response.blob(), fileName: match?.[1] ?? "karigar-saathi-draft.pdf" };
 }

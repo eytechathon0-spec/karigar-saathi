@@ -16,9 +16,9 @@ The repository was created from scratch. There was no existing code to preserve.
 | 3. RAG | PDF ingestion with page numbers, chunking, sentence-transformers embeddings, ChromaDB (local) or pgvector (Supabase), retrieval that returns only stored clauses, citation validation | 2 |
 | 4. AI extraction | Gemini Flash-Lite client with Groq fallback, strict JSON schema, validation and retry, glossary normaliser with multiple meanings, conflict detection through the fact sheet | 2 |
 | 5. Voice | Bhashini ASR and TTS, Faster-Whisper fallback, optional Sarvam, language selection (Hindi, Urdu, Hinglish), latency logging | 4 |
-| 6. OCR | Upload validation, Supabase Storage, OpenCV preprocessing, Tesseract (Hindi and English), field extraction for PAN, Aadhaar (masked), rent agreement, electricity bill and sales register, document statuses | 2 |
+| 6. OCR | Upload validation, in-memory reading with no storage, OpenCV preprocessing, Tesseract (Hindi and English), field extraction for PAN, Aadhaar (masked), rent agreement, electricity bill and sales register, document statuses | 2 |
 | 7. Frontend | Authentication, dashboard, voice assistant, Live State Panel with manual edits, pathway indicator, document checklist, reports, PWA, RTL for Urdu | 3–6 |
-| 8. Reports | Readiness pack, mock REG-01 field sheet and escalation report as PDF (WeasyPrint and Jinja2) and JSON | 2, 6 |
+| 8. Reports | Readiness pack, mock REG-01 field sheet and escalation report as PDF (ReportLab, no system libraries) and JSON | 2, 6 |
 | 9. Deployment | Hugging Face Spaces (Docker), Vercel, Supabase, GitHub Actions, production smoke tests | all |
 
 ## 3. Dependencies and API keys

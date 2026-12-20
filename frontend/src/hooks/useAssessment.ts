@@ -1,17 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ApiError,
+  applyDocument,
   createSession,
   deleteSession,
   editFact,
   getSession,
+  removeDocument,
   sendAnswer,
   sendMessage,
   sendObservation,
   sendVoice,
+  uploadDocument,
 } from "../lib/api";
 import type {
   DecisionStatus,
+  DocumentType,
+  DocumentView,
   FactKind,
   FactName,
   FactValue,
@@ -32,7 +37,8 @@ export type UserEntry =
   | { id: string; role: "user"; kind: "text"; text: string; mode: InputMode; speech?: SpeechMeta | null }
   | { id: string; role: "user"; kind: "answer"; fact: FactName; factKind: FactKind; value: FactValue; unknown: boolean }
   | { id: string; role: "user"; kind: "edit"; fact: FactName; factKind: FactKind; value: FactValue }
-  | { id: string; role: "user"; kind: "document"; fact: FactName; factKind: FactKind; value: FactValue; reference: string };
+  | { id: string; role: "user"; kind: "document"; fact: FactName; factKind: FactKind; value: FactValue; reference: string }
+  | { id: string; role: "user"; kind: "upload"; label: string; facts: string[] };
 
 export type AssistantEntry =
   | { id: string; role: "assistant"; kind: "greeting"; question: QuestionPrompt | null }
@@ -64,7 +70,8 @@ type UserEntryInput =
   | Omit<Extract<UserEntry, { kind: "text" }>, "id" | "role">
   | Omit<Extract<UserEntry, { kind: "answer" }>, "id" | "role">
   | Omit<Extract<UserEntry, { kind: "edit" }>, "id" | "role">
-  | Omit<Extract<UserEntry, { kind: "document" }>, "id" | "role">;
+  | Omit<Extract<UserEntry, { kind: "document" }>, "id" | "role">
+  | Omit<Extract<UserEntry, { kind: "upload" }>, "id" | "role">;
 
 let counter = 0;
 function nextId(): string {
@@ -301,9 +308,59 @@ export function useAssessment() {
     [run],
   );
 
+  const upload = useCallback(
+    async (file: File, documentType?: DocumentType): Promise<DocumentView | ApiError> => {
+      const current = sessionRef.current;
+      if (!current) return new ApiError(0, "no_session", "No assessment");
+      try {
+        const response = await uploadDocument(current.id, file, documentType);
+        apply(response.session);
+        return response.document;
+      } catch (error) {
+        if (error instanceof ApiError) {
+          if (error.status === 404) apply(null);
+          return error;
+        }
+        return new ApiError(0, "network_error", "Upload failed");
+      }
+    },
+    [apply],
+  );
+
+  const addFromDocument = useCallback(
+    (document: DocumentView, facts?: FactName[]) =>
+      run(
+        {
+          kind: "upload",
+          label: document.label,
+          facts: document.facts
+            .filter((item) => !item.applied && (!facts || facts.includes(item.fact)))
+            .map((item) => `${item.label}: ${item.display}`),
+        },
+        (id) => applyDocument(id, document.id, facts),
+      ),
+    [run],
+  );
+
+  const dropDocument = useCallback(
+    async (documentId: string) => {
+      const current = sessionRef.current;
+      if (!current) return;
+      try {
+        apply(await removeDocument(current.id, documentId));
+      } catch {
+        return;
+      }
+    },
+    [apply],
+  );
+
   return {
     session,
     entries,
+    upload,
+    addFromDocument,
+    dropDocument,
     busy,
     startError,
     transcribing,

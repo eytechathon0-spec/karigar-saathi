@@ -20,11 +20,11 @@ interface ValueInputProps {
 }
 
 const chip =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-navy-700/30 bg-white px-4 text-sm font-semibold text-navy-800 shadow-sm transition hover:border-navy-700 hover:bg-navy-50 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-ink-700/30 bg-white px-4 text-sm font-semibold text-ink-800 transition hover:border-ink-700 hover:bg-ink-50 disabled:cursor-not-allowed disabled:opacity-50";
 const primaryChip =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-navy-800 px-5 text-sm font-semibold text-cream-50 shadow-sm transition hover:bg-navy-700 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink-800 px-5 text-sm font-semibold text-paper-50 transition hover:bg-ink-700 disabled:cursor-not-allowed disabled:opacity-50";
 const field =
-  "min-h-11 rounded-xl border border-navy-700/30 bg-white px-3 text-base text-navy-900 placeholder:text-navy-700/50 focus:border-navy-700 disabled:opacity-50";
+  "min-h-11 rounded-xl border border-ink-700/30 bg-white px-3 text-base text-ink-900 placeholder:text-ink-700/50 focus:border-ink-700 disabled:opacity-50";
 
 type Unit = "lakh" | "crore" | "rupees";
 
@@ -245,13 +245,13 @@ export function ValueInput({
       {suggestion ? (
         <button
           type="button"
-          className="flex min-h-11 flex-col items-start gap-0.5 rounded-2xl border border-brass-500 bg-brass-50 px-4 py-2 text-start text-sm text-navy-900 shadow-sm transition hover:bg-brass-100 disabled:opacity-50"
+          className="flex min-h-11 flex-col items-start gap-0.5 rounded-2xl border border-brass-500 bg-brass-50 px-4 py-2 text-start text-sm text-ink-900 transition hover:bg-brass-100 disabled:opacity-50"
           disabled={disabled}
           onClick={() => onSubmit(suggestion.hsn)}
         >
-          <span className="text-xs font-semibold uppercase tracking-wide text-brass-700">{t.chat.suggested}</span>
-          <span className="font-mono text-base font-bold">{formatHsn(suggestion.hsn)}</span>
-          <span lang="en" dir="ltr" className="text-navy-700">
+          <span className="text-xs font-semibold text-brass-700">{t.chat.suggested}</span>
+          <span className="text-base font-bold tabular-nums tracking-wide">{formatHsn(suggestion.hsn)}</span>
+          <span lang="en" dir="ltr" className="text-ink-700">
             {suggestion.description} · {format(t.chat.rate, { rate: suggestion.rate_percent })}
           </span>
         </button>

@@ -24,7 +24,7 @@ export function QuickAnswer({ question, fact, states, disabled, onAnswer }: Quic
       aria-label={t.chat.quickTitle}
       className="rounded-2xl border border-brass-500/40 bg-brass-50/70 p-3"
     >
-      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-brass-700">{t.chat.quickTitle}</p>
+      <p className="mb-2 text-xs font-semibold text-brass-700">{t.chat.quickTitle}</p>
       <ValueInput
         key={`${question.fact}-${question.reason}`}
         fact={question.fact}

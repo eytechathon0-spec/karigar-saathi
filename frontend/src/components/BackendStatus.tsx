@@ -22,7 +22,7 @@ export function BackendStatus() {
 
   if (state.kind === "loading") {
     return (
-      <p className="text-navy-700" aria-live="polite">
+      <p className="text-ink-700" aria-live="polite">
         {t.status.checking}
       </p>
     );
@@ -41,25 +41,25 @@ export function BackendStatus() {
 
   const { health } = state;
   return (
-    <dl className="grid grid-cols-2 gap-3 rounded-xl border border-navy-100 bg-white p-4 text-sm sm:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-3 rounded-xl border border-ink-100 bg-white p-4 text-sm sm:grid-cols-4">
       <div>
-        <dt className="text-navy-700">{t.status.service}</dt>
+        <dt className="text-ink-700">{t.status.service}</dt>
         <dd className={health.status === "ok" ? "font-semibold text-success-700" : "font-semibold text-warning-700"}>
           {health.status === "ok" ? t.status.online : t.status.degraded}
         </dd>
       </div>
       <div>
-        <dt className="text-navy-700">{t.status.rules}</dt>
+        <dt className="text-ink-700">{t.status.rules}</dt>
         <dd className="font-semibold">{health.rules_loaded}</dd>
       </div>
       <div>
-        <dt className="text-navy-700">{t.status.ruleset}</dt>
-        <dd className="truncate font-mono font-semibold" title={health.ruleset_version}>
+        <dt className="text-ink-700">{t.status.ruleset}</dt>
+        <dd className="truncate font-semibold tabular-nums" title={health.ruleset_version}>
           {health.ruleset_version.slice(0, 12)}
         </dd>
       </div>
       <div>
-        <dt className="text-navy-700">{t.status.database}</dt>
+        <dt className="text-ink-700">{t.status.database}</dt>
         <dd className="font-semibold">{health.database === "ok" ? t.status.connected : t.status.unavailable}</dd>
       </div>
     </dl>

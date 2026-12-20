@@ -9,7 +9,7 @@ import { authErrorMessage } from "../lib/errors";
 type Mode = "signIn" | "register";
 
 const field =
-  "min-h-12 w-full rounded-xl border border-navy-700/30 bg-white px-4 text-lg text-navy-900 placeholder:text-navy-700/40 focus:border-navy-700";
+  "min-h-12 w-full rounded-xl border border-ink-700/30 bg-white px-4 text-lg text-ink-900 placeholder:text-ink-700/40 focus:border-ink-700";
 
 function safeNext(value: string | null): string {
   return value && value.startsWith("/") && !value.startsWith("//") ? value : "/account";
@@ -59,8 +59,8 @@ export function SignInPage() {
         setMode(value);
         setError(null);
       }}
-      className={`min-h-11 flex-1 rounded-xl text-sm font-bold transition ${
-        mode === value ? "bg-white text-navy-900 shadow-sm" : "text-navy-700 hover:text-navy-900"
+      className={`min-h-11 flex-1 rounded-lg text-sm font-bold transition-colors ${
+        mode === value ? "bg-white text-ink-900 ring-1 ring-ink-100" : "text-ink-700 hover:text-ink-900"
       }`}
     >
       {label}
@@ -70,28 +70,28 @@ export function SignInPage() {
   return (
     <AppShell>
       <main className="mx-auto grid w-full max-w-5xl flex-1 items-start gap-8 px-4 py-10 md:grid-cols-2">
-        <section className="rounded-3xl bg-linear-to-br from-navy-800 to-navy-700 p-8 text-cream-50 shadow-lg">
-          <ShieldIcon className="h-10 w-10 text-brass-500" />
-          <h1 className="mt-4 text-3xl font-bold">{t.auth.title}</h1>
-          <p className="mt-2 text-lg text-brass-100">{t.auth.subtitle}</p>
-          <ul className="mt-6 space-y-3 text-sm">
+        <section className="rounded-2xl bg-ink-900 p-8 text-paper-50">
+          <ShieldIcon className="h-9 w-9 text-brass-300" />
+          <h1 className="mt-4 text-[2rem] font-bold leading-tight tracking-[-0.01em]">{t.auth.title}</h1>
+          <p className="mt-2 text-lg leading-relaxed text-ink-100/85">{t.auth.subtitle}</p>
+          <ul className="mt-6 divide-y divide-white/10 border-t border-white/10 text-sm">
             {t.home.features.map((feature) => (
-              <li key={feature.title} className="rounded-2xl bg-white/10 p-3">
+              <li key={feature.title} className="py-3">
                 <p className="font-semibold">{feature.title}</p>
-                <p className="text-brass-100">{feature.body}</p>
+                <p className="mt-0.5 leading-relaxed text-ink-100/75">{feature.body}</p>
               </li>
             ))}
           </ul>
         </section>
-        <section className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-navy-100 sm:p-8">
-          <div role="tablist" className="flex gap-1 rounded-2xl bg-navy-100 p-1">
+        <section className="rounded-2xl bg-white p-6 ring-1 ring-ink-100 sm:p-8">
+          <div role="tablist" className="flex gap-1 rounded-xl bg-ink-50 p-1">
             {tab("signIn", t.auth.signInTab)}
             {tab("register", t.auth.registerTab)}
           </div>
           <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
             {mode === "register" ? (
               <label className="block">
-                <span className="mb-1 block text-sm font-semibold text-navy-800">{t.auth.name}</span>
+                <span className="mb-1 block text-sm font-semibold text-ink-800">{t.auth.name}</span>
                 <input
                   className={field}
                   value={name}
@@ -103,7 +103,7 @@ export function SignInPage() {
               </label>
             ) : null}
             <label className="block">
-              <span className="mb-1 block text-sm font-semibold text-navy-800">{t.auth.phone}</span>
+              <span className="mb-1 block text-sm font-semibold text-ink-800">{t.auth.phone}</span>
               <input
                 className={field}
                 type="tel"
@@ -116,10 +116,10 @@ export function SignInPage() {
                 onChange={(event) => setPhone(event.target.value)}
                 required
               />
-              <span className="mt-1 block text-xs text-navy-700">{t.auth.phoneHelp}</span>
+              <span className="mt-1 block text-xs text-ink-700">{t.auth.phoneHelp}</span>
             </label>
             <label className="block">
-              <span className="mb-1 block text-sm font-semibold text-navy-800">{t.auth.pin}</span>
+              <span className="mb-1 block text-sm font-semibold text-ink-800">{t.auth.pin}</span>
               <input
                 className={`${field} tracking-[0.5em]`}
                 type="password"
@@ -132,13 +132,13 @@ export function SignInPage() {
                 onChange={(event) => setPin(event.target.value.replace(/\D/g, ""))}
                 required
               />
-              {mode === "register" ? <span className="mt-1 block text-xs text-navy-700">{t.auth.pinHelp}</span> : null}
+              {mode === "register" ? <span className="mt-1 block text-xs text-ink-700">{t.auth.pinHelp}</span> : null}
             </label>
             {mode === "register" ? (
-              <label className="flex gap-3 rounded-2xl bg-cream-100 p-3 text-sm text-navy-800">
+              <label className="flex gap-3 rounded-2xl bg-paper-100 p-3 text-sm text-ink-800">
                 <input
                   type="checkbox"
-                  className="mt-1 h-5 w-5 shrink-0 accent-navy-800"
+                  className="mt-1 h-5 w-5 shrink-0 accent-ink-800"
                   checked={consent}
                   onChange={(event) => setConsent(event.target.checked)}
                 />
@@ -153,11 +153,11 @@ export function SignInPage() {
             <button
               type="submit"
               disabled={working}
-              className="min-h-12 w-full rounded-2xl bg-brass-700 text-lg font-bold text-white shadow-md transition hover:bg-brass-500 disabled:opacity-60"
+              className="min-h-12 w-full rounded-xl bg-ink-900 text-lg font-bold text-paper-50 transition-colors hover:bg-ink-800 disabled:opacity-60"
             >
               {working ? t.auth.working : mode === "register" ? t.auth.submitRegister : t.auth.submitSignIn}
             </button>
-            <p className="text-center text-xs text-navy-700">{t.auth.noOtp}</p>
+            <p className="text-center text-xs text-ink-700">{t.auth.noOtp}</p>
           </form>
         </section>
       </main>

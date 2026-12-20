@@ -9,10 +9,16 @@ Built for EY Techathon 7.0, Problem Statement 3.
 
 ## What it does
 
-An artisan describes the business by typing or speaking in English, Hindi or Hinglish. The system
-extracts business facts, asks one follow-up question at a time, and a deterministic, versioned rules
-engine decides the GST registration pathway with a citation for every verdict. Conflicting or legally
-uncertain cases are routed to a CA instead of being guessed.
+An artisan describes the business by typing or speaking. The system extracts business facts, asks one
+follow-up question at a time, and a deterministic, versioned rules engine decides the GST registration
+pathway with a citation for every verdict. Conflicting or legally uncertain cases are routed to a CA
+instead of being guessed.
+
+The artisan can then photograph a bill, rent agreement or sales register. The document is read on the
+server, checked against the official document list for a proprietor, and compared with what was said:
+a sales register that disagrees with the turnover the artisan gave sends the case to a CA. The result,
+a draft REG-01 field sheet, the document checklist and the questions for a CA can be downloaded as a
+PDF marked DRAFT ONLY on every page.
 
 The interface is available in nine languages: English, हिन्दी, Hinglish, اردو (right to left), বাংলা,
 मराठी, ગુજરાતી, தமிழ் and తెలుగు. Every question can also be answered by tapping an option, so the
@@ -41,9 +47,9 @@ assistant is usable in any of these languages even where free-text understanding
 | 3 | RAG knowledge base over official notifications | Planned |
 | 4 | Gemini explanations in the user's language (the decision stays with the rulebook) | Planned |
 | 5 | Bhashini ASR and TTS as an additional voice provider | Planned |
-| 6 | Document upload and OCR verification | Planned |
+| 6 | Document upload, OCR, masked identifiers and the CBIC Circular 257/03/2026-GST checklist | Done |
 | 7 | OTP verification of mobile numbers, email or WhatsApp alerts | Planned |
-| 8 | Readiness pack, mock REG-01 and escalation reports | Planned |
+| 8 | Readiness pack as PDF and JSON: result, draft REG-01 field sheet, checklist, questions for a CA | Done |
 | 9 | Integration and deployment | CI ready |
 
 The full plan, database schema, fact schema and engine interface are in
@@ -59,6 +65,7 @@ karigar-saathi/
 │   │   ├── api/            HTTP layer: routes, middleware, error handling
 │   │   ├── core/           settings, logging with PAN/Aadhaar redaction, rate limiting
 │   │   ├── db/             SQLAlchemy models and session management
+│   │   ├── documents/      file checks, OpenCV clean-up, Tesseract OCR, document reader, checklist
 │   │   ├── domain/         fact catalog, fact sheet with history and conflicts, decision models
 │   │   ├── engine/         rulebook loader, three-valued conditions, evaluator
 │   │   ├── extraction/     rule-based fact extraction from English, Hindi and Hinglish text
@@ -66,16 +73,17 @@ karigar-saathi/
 │   │   ├── understanding/  Gemini fact extraction, evidence checks, merging with the rules
 │   │   ├── schemas/        request and response models
 │   │   ├── policy/         rulebook change detection, re-evaluation, DEMO DATA scenarios
+│   │   ├── reports/        readiness pack model and the DRAFT ONLY PDF
 │   │   ├── services/       evaluation, conversation sessions and the session store
 │   │   └── main.py         FastAPI application factory
-│   ├── rules/              versioned YAML rulebook (8 files)
+│   ├── rules/              versioned YAML rulebook (8 files) and the document checklist
 │   ├── evaluation/         extraction and speech benchmarks, recording guide, reports
 │   ├── migrations/         Alembic migrations
 │   ├── tests/              unit, scenario, API and database tests
 │   └── Dockerfile          Hugging Face Spaces image
 ├── frontend/
 │   └── src/
-│       ├── components/     chat, quick answers, fact panel, result card, demo scenarios, layout
+│       ├── components/     chat, quick answers, fact panel, result plate, documents, demo scenarios, layout
 │       ├── hooks/          assessment state, speech recognition, catalog
 │       ├── i18n/           language provider and nine locale files
 │       ├── lib/            API client, types, formatting, reply composer, speech helpers
@@ -91,6 +99,10 @@ karigar-saathi/
 - Python 3.11 or newer
 - Node.js 20 or newer
 - Git
+- Tesseract OCR with English and Hindi, for reading photos of documents
+  (Ubuntu: `sudo apt install tesseract-ocr tesseract-ocr-hin poppler-utils`; macOS:
+  `brew install tesseract tesseract-lang poppler`; Windows: the UB Mannheim installer, with Hindi
+  selected). PDFs with a text layer are read without it.
 
 ### 1. Backend
 
@@ -255,6 +267,47 @@ Repeated replies are served from a cache, each visitor is limited to 20 new read
 minute, and text is cut to 600 characters. If no voice is available the chat says so instead of
 staying silent. Without a Gemini key, read-aloud works only for languages the device has a voice for.
 
+### Documents and the readiness pack
+
+On the assessment page, open **Documents** and add a photo or PDF. Sample pages marked DEMO DATA can
+be generated with:
+
+```bash
+cd backend
+python -c "from tests.document_images import BILL, SALES, RENT, jpeg_bytes; [open(f'{n}.jpg','wb').write(jpeg_bytes(l)) for n, l in (('bill', BILL), ('sales', SALES), ('rent', RENT))]"
+```
+
+| Document | What is read | Fact offered |
+| --- | --- | --- |
+| PAN card | PAN (masked), holder type, name | PAN available, owner name |
+| Electricity or water bill, property tax receipt | Name, address, PIN code, bill date | State, district |
+| Rent agreement, Annexure V undertaking, consent letter | Address, rent, validity, registration | Premises status |
+| Cancelled cheque, passbook, statement | IFSC, account number (masked) | None |
+| Sales register | Total, financial year | Annual turnover |
+| Aadhaar | Last four digits only | Aadhaar available |
+
+How it stays safe:
+
+- The file is checked by its contents (JPEG, PNG, WebP or PDF, at most 8 MB and 3 pages), read in
+  memory and discarded. Nothing is written to disk or a bucket, and the OCR text is never stored.
+- PAN, Aadhaar and bank account numbers are masked before they leave the reader. Aadhaar is not an
+  upload document for REG-01, so only its last four digits are kept and the user is told why.
+- Facts read from a document are only offered. They enter the assessment when the user taps
+  **Use these answers**, as observations with source `document`. A value that disagrees with what the
+  user said becomes a conflict, and the rules engine sends the case to a CA.
+- Low-quality photos are marked for review and their facts stay uncertain. Old bills, expired rent
+  agreements, a firm's PAN used for a proprietorship and a PAN that cannot be read are flagged.
+
+The checklist comes from `backend/rules/documents/registration_documents.yaml`, built from the
+proprietorship checklist (Annexure II) and the list of proofs of the principal place of business
+(Annexure III) in CBIC Circular No. 257/03/2026-GST of 26 October 2026. It changes with the premises
+status (owned, rented, consent or shared) and every item carries its paragraph reference.
+
+**Download draft pack (PDF)** builds the readiness pack: the result with its explanation, a draft
+FORM GST REG-01 field sheet with each field marked Ready, Check, Missing or On portal, the document
+checklist, every fact with where it came from, the questions for a CA, and the sources. Every page
+carries DRAFT ONLY, NOT SUBMITTED TO ANY GOVERNMENT PORTAL, NOT GST APPROVAL.
+
 ### Voice
 
 The microphone button records audio in the browser and sends it to the backend, which transcribes it
@@ -384,6 +437,12 @@ Things to try next:
 | POST | `/api/sessions/{id}/voice` | Upload a recording (multipart `audio`, `language`); transcribed and processed, or returned for confirmation |
 | GET | `/api/speech/status` | Whether server speech recognition and read-aloud are available, and which models |
 | POST | `/api/speech/speak` | Read text aloud (`text`, `language`); returns WAV audio |
+| GET | `/api/documents/status` | Whether photos can be read, the OCR languages and upload limits |
+| POST | `/api/sessions/{id}/documents` | Upload a photo or PDF (multipart `file`, optional `document_type`); returns what was read |
+| POST | `/api/sessions/{id}/documents/{document_id}/apply` | Add the facts read from a document (optional `facts` list) |
+| DELETE | `/api/sessions/{id}/documents/{document_id}` | Remove a document from the assessment |
+| GET | `/api/sessions/{id}/report` | Readiness pack as JSON |
+| GET | `/api/sessions/{id}/report.pdf` | Readiness pack as a PDF marked DRAFT ONLY |
 | GET | `/api/understanding/status` | Whether Gemini reads messages, which model, and the mode |
 | POST | `/api/auth/register`, `/api/auth/login` | Create an account or sign in; returns a bearer token |
 | GET, PATCH, DELETE | `/api/me` | Profile, language preference, account deletion |
@@ -424,7 +483,9 @@ All settings are environment variables with the `KS_` prefix. See `backend/.env.
 | `KS_TTS_ENABLED` | Read replies aloud with Gemini when a key is set | `true` |
 | `KS_TTS_MODEL`, `KS_TTS_VOICE` | Gemini text-to-speech model and voice | `gemini-3.8-flash-lite-tts`, `Kore` |
 | `KS_BHASHINI_USER_ID`, `KS_BHASHINI_API_KEY`, `KS_SARVAM_API_KEY` | Voice (Phase 5) | unset |
-| `KS_SUPABASE_URL`, `KS_SUPABASE_SERVICE_ROLE_KEY` | Document storage (Phase 6) | unset |
+| `KS_OCR_ENABLED`, `KS_OCR_LANGUAGES` | Read photos of documents with Tesseract | `true`, `eng+hin` |
+| `KS_DOCUMENT_MAX_BYTES`, `KS_DOCUMENT_MAX_PAGES` | Upload limits | `8000000`, `3` |
+| `KS_SUPABASE_URL`, `KS_SUPABASE_SERVICE_ROLE_KEY` | Reserved for optional document storage; documents are not stored | unset |
 | `KS_JWT_SECRET` | Signs sign-in tokens; at least 32 characters, required in production | random per start in development |
 | `KS_TOKEN_TTL_HOURS` | How long a sign-in lasts | `168` |
 | `KS_ACCOUNT_STORE` | `database` or `memory` | `database` |
@@ -448,9 +509,17 @@ Frontend: `VITE_API_BASE_URL` (default `/api`). Secrets are never read by the fr
 - Without a Gemini key, free text is understood only in English, Hindi and Hinglish; other languages rely on
   the quick-answer buttons. The multilingual set has no Gemini numbers until someone runs it with a key.
 - Without a Groq key or local faster-whisper, voice input falls back to the browser's Web Speech API,
-  which works best in Chrome and Edge. Read-aloud always uses the browser's voices.
+  which works best in Chrome and Edge. Without a Gemini key, read-aloud uses only the browser's voices.
 - The audio benchmark has no numbers until the team records clips; the text benchmark uses DEMO DATA
   utterances written by the developers, not real user speech.
+- OCR is tuned for printed documents. Handwritten registers, very dark or angled photos and scanned
+  PDFs without poppler are marked unreadable or for review. The document reader uses keyword and
+  pattern rules, not a trained layout model; field accuracy has not been measured on real documents.
+- Documents belong to the live session. A saved assessment keeps the facts taken from documents but
+  not the document cards, and the readiness pack cannot render text in Indian scripts, so such values
+  are replaced with a note pointing to the app.
+- The checklist links to a third-party copy of Circular 257/03/2026-GST; replace it with the CBIC link
+  once confirmed.
 - Assessment sessions are held in server memory and expire after six hours of inactivity; they are not
   yet saved to the database. PAN and Aadhaar numbers in messages are masked before they are stored.
 - Mobile numbers are not verified by OTP yet, so anyone can register any number. The sign-in token is kept

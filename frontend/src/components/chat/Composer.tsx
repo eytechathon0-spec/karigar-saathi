@@ -99,7 +99,7 @@ export function Composer({ disabled, transcribing, llmAvailable, serverVoice, on
             <button
               type="button"
               onClick={recorder.cancel}
-              className="rounded-lg px-2 py-1 text-xs font-semibold text-navy-800 hover:bg-navy-50"
+              className="rounded-lg px-2 py-1 text-xs font-semibold text-ink-800 hover:bg-ink-50"
             >
               {t.chat.cancelRecording}
             </button>
@@ -114,8 +114,8 @@ export function Composer({ disabled, transcribing, llmAvailable, serverVoice, on
           aria-pressed={listening}
           aria-label={listening ? t.chat.micStop : t.chat.micStart}
           title={micMessage ?? (listening ? t.chat.micStop : t.chat.micStart)}
-          className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-cream-50 shadow transition disabled:cursor-not-allowed disabled:opacity-40 ${
-            listening ? "bg-danger-700 ring-4 ring-danger-700/25" : "bg-brass-700 hover:bg-brass-500"
+          className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+            listening ? "bg-danger-700 text-white ring-4 ring-danger-700/25" : "bg-ink-900 text-brass-300 hover:bg-ink-800"
           }`}
         >
           {listening ? <StopIcon /> : <MicIcon />}
@@ -132,18 +132,18 @@ export function Composer({ disabled, transcribing, llmAvailable, serverVoice, on
           onKeyDown={onKeyDown}
           maxLength={1000}
           placeholder={t.chat.placeholder}
-          className="min-h-12 flex-1 resize-none rounded-2xl border border-navy-700/30 bg-white px-4 py-2.5 text-base text-navy-900 placeholder:text-navy-700/50 focus:border-navy-700 disabled:opacity-60"
+          className="min-h-12 flex-1 resize-none rounded-2xl border border-ink-700/30 bg-white px-4 py-2.5 text-base text-ink-900 placeholder:text-ink-700/50 focus:border-ink-700 disabled:opacity-60"
         />
         <button
           type="submit"
           disabled={disabled || !text.trim()}
           aria-label={t.chat.send}
-          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-navy-800 text-cream-50 shadow transition hover:bg-navy-700 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ink-800 text-paper-50 transition-colors hover:bg-ink-900 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <SendIcon />
         </button>
       </div>
-      <p className="flex flex-wrap justify-between gap-x-3 text-xs text-navy-700">
+      <p className="flex flex-wrap justify-between gap-x-3 text-xs text-ink-700">
         <span>{micMessage ?? (llmAvailable ? t.chat.languageHintAll : t.chat.languageHint)}</span>
         <span className="font-semibold">{engine}</span>
       </p>

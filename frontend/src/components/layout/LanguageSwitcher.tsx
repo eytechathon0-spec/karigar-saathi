@@ -18,7 +18,7 @@ export function LanguageSwitcher() {
         id={id}
         value={language.code}
         onChange={(event) => setLanguage(event.target.value as LanguageCode)}
-        className="min-h-10 rounded-xl border border-brass-500/60 bg-navy-900 px-2 text-sm font-semibold text-cream-50 focus:border-brass-500"
+        className="min-h-10 rounded-xl border border-brass-500/60 bg-ink-900 px-2 text-sm font-semibold text-paper-50 focus:border-brass-500"
       >
         {LANGUAGES.map((option) => (
           <option key={option.code} value={option.code} lang={option.code} dir={option.dir}>

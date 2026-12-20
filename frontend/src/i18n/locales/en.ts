@@ -16,6 +16,7 @@ export const en = {
     dontKnow: "I don't know",
     submit: "Submit",
     loading: "Loading…",
+    add: "Add",
   },
   home: {
     title: "Find out if you need GST registration",
@@ -25,8 +26,9 @@ export const en = {
     stepsTitle: "How it works",
     steps: [
       "Speak or type about your work: what you make, where you sell, your yearly sales.",
-      "We ask only the questions that can change the answer.",
-      "You get the result with the notification and clause it is based on.",
+      "We ask only the questions that can change the answer, and show the rule behind the result.",
+      "Photograph your bill, rent agreement or sales register. We read it and check it against the official list.",
+      "Download a draft REG-01 pack to take to your CA. Nothing is ever filed for you.",
     ],
     trustTitle: "What we promise",
     trust: [
@@ -37,18 +39,9 @@ export const en = {
     apiDocs: "API documentation",
     statusTitle: "System status",
     features: [
-      {
-        title: "Speak your language",
-        body: "Talk or type in Hindi, Hinglish or English. Tap answers in nine languages."
-      },
-      {
-        title: "Every answer has a source",
-        body: "Results come from a written rulebook with the notification and clause."
-      },
-      {
-        title: "Alerts when rules change",
-        body: "Save your result and we tell you if a new rule changes it."
-      }
+      { title: "Speak your language", body: "Talk or type in any of nine Indian languages. Replies can be read aloud." },
+      { title: "Every answer has a source", body: "Results come from a written rulebook with the notification and clause." },
+      { title: "Your documents, checked", body: "Photograph a bill or agreement. We read it, compare it with what you said, and show what is missing." },
     ],
     alertsCta: "Create a free account for alerts",
   },
@@ -195,6 +188,7 @@ export const en = {
     notNeeded: "Not needed for this result",
     declaredUnknown: "You don't know",
     candidates: "Possible: {values}",
+    notAskedCount: "{count} not asked yet",
   },
   decision: {
     title: "GST result",
@@ -255,6 +249,73 @@ export const en = {
       ecommerce: { title: "Meesho seller within UP", summary: "₹8 lakh turnover, sells only online in UP" },
       conflict: { title: "Spoken vs document turnover", summary: "Says ₹15 lakh, sales register shows ₹32 lakh" },
       mixed: { title: "Goods plus polishing service", summary: "Mixed supplier, sends goods to Delhi" },
+    },
+  },
+  docs: {
+    tab: "Documents",
+    title: "Documents for registration",
+    help: "Photograph a document or upload a PDF. We read it and check it against the official list.",
+    privacy: "The file is read and then discarded. Only masked numbers are kept.",
+    upload: "Add a photo or PDF",
+    uploadFor: "Upload",
+    reading: "Reading your document…",
+    readyLabel: "required ready",
+    contextNotNeeded: "On your answers you may not need to register. Keep these ready in case that changes.",
+    contextMaybe: "These are the documents for FORM GST REG-01, if you need to register.",
+    found: "Found in this document",
+    addAnswers: "Use these answers",
+    added: "Added to your answers",
+    remove: "Remove",
+    confidence: "{percent}% clear",
+    usedFrom: "Use the answers from my {document}",
+    packHelp: "Your result, a draft REG-01 field sheet, the document checklist and questions for your CA. Marked DRAFT ONLY.",
+    downloadPack: "Download draft pack (PDF)",
+    downloading: "Preparing PDF…",
+    statuses: {
+      ready: "Ready",
+      check: "Check",
+      missing: "Missing",
+      keep_ready: "Keep ready",
+      later: "After registration",
+      optional: "Optional",
+      not_uploaded: "Not uploaded",
+    },
+    docStatus: {
+      read: "Read",
+      needs_review: "Check this",
+      unreadable: "Could not read",
+    },
+    errors: {
+      tooLarge: "The file is too large. Upload one under 8 MB.",
+      badFormat: "Upload a photo (JPEG, PNG or WebP) or a PDF.",
+      unavailable: "Reading documents is not available on this server right now.",
+      failed: "The document could not be uploaded. Try again.",
+      download: "The PDF could not be prepared. Try again.",
+    },
+    types: {
+      pan_card: "PAN card",
+      aadhaar: "Aadhaar",
+      utility_bill: "Electricity or water bill",
+      property_tax: "Property tax receipt",
+      rent_agreement: "Rent agreement",
+      rent_undertaking: "Undertaking (no rent agreement)",
+      consent_letter: "Owner's consent letter",
+      bank_proof: "Bank proof",
+      sales_register: "Sales register",
+      unknown: "Document",
+    },
+    items: {
+      PAN: "PAN of the proprietor",
+      PHOTO: "Photograph of the proprietor",
+      PPOB_UNKNOWN: "Proof of your place of business",
+      PPOB_OWNED: "Proof that the premises are yours",
+      PPOB_RENT_AGREEMENT: "Rent or lease agreement",
+      PPOB_RENT_OWNERSHIP: "Ownership document for the rented premises",
+      PPOB_CONSENT_LETTER: "Owner's consent letter (Annexure VI)",
+      PPOB_CONSENT_OWNERSHIP: "Ownership document in the owner's name",
+      BANK: "Bank account proof",
+      AADHAAR_AUTH: "Aadhaar authentication",
+      TURNOVER_RECORDS: "Sales register or last year's bills",
     },
   },
   nav: {

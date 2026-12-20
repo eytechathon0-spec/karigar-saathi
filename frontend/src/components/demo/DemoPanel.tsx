@@ -54,16 +54,19 @@ export function DemoPanel({ assessment, onRunning }: DemoPanelProps) {
   };
 
   return (
-    <section aria-labelledby="demo-title" className="rounded-3xl border-2 border-dashed border-brass-500/60 bg-brass-50/60 p-4">
-      <div className="flex items-center gap-2">
-        <h2 id="demo-title" className="text-lg font-bold text-navy-900">
-          {t.demo.title}
-        </h2>
-        <span className="rounded-md bg-brass-700 px-2 py-0.5 text-[11px] font-bold tracking-wider text-white">
-          {t.demo.label}
+    <details aria-labelledby="demo-title" className="group rounded-2xl border border-dashed border-brass-500/60 bg-brass-50/50 px-5 py-3">
+      <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2">
+        <span className="flex items-center gap-2">
+          <span id="demo-title" className="text-base font-bold text-ink-900">
+            {t.demo.title}
+          </span>
+          <span className="rounded-md bg-brass-700 px-2 py-0.5 text-xs font-bold text-white">{t.demo.label}</span>
         </span>
-      </div>
-      <p className="mt-1 text-sm text-navy-700">{t.demo.description}</p>
+        <span aria-hidden="true" className="text-ink-700 transition-transform group-open:rotate-180">
+          ▾
+        </span>
+      </summary>
+      <p className="mt-1 text-sm text-ink-700">{t.demo.description}</p>
       <ul className="mt-3 grid gap-2 sm:grid-cols-2">
         {DEMO_SCENARIOS.map((scenario) => {
           const copy = t.demo.scenarios[scenario.id];
@@ -74,16 +77,16 @@ export function DemoPanel({ assessment, onRunning }: DemoPanelProps) {
                 type="button"
                 disabled={running !== null || assessment.busy}
                 onClick={() => void play(scenario)}
-                className="flex h-full w-full flex-col items-start gap-1 rounded-2xl bg-white p-3 text-start shadow-sm ring-1 ring-navy-100 transition hover:ring-brass-500 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex h-full w-full flex-col items-start gap-1 rounded-xl bg-white p-3 text-start ring-1 ring-ink-100 transition-colors hover:ring-brass-500 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <span className="font-semibold text-navy-900">{copy.title}</span>
-                <span className="text-sm text-navy-700">{copy.summary}</span>
+                <span className="font-semibold text-ink-900">{copy.title}</span>
+                <span className="text-sm text-ink-700">{copy.summary}</span>
                 <span className="mt-1 text-sm font-semibold text-brass-700">{active ? t.demo.running : `▶ ${t.demo.run}`}</span>
               </button>
             </li>
           );
         })}
       </ul>
-    </section>
+    </details>
   );
 }

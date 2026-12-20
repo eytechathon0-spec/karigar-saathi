@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 from datetime import datetime
 from typing import Any, Literal
 
@@ -352,7 +353,7 @@ def build_pack(view: SessionView, generated_at: datetime) -> ReadinessPack:
         for conflict in decision.conflicts
     ]
     return ReadinessPack(
-        reference=view.id[:8].upper(),
+        reference=hashlib.sha256(view.id.encode()).hexdigest()[:8].upper(),
         generated_at=generated_at,
         ruleset_version=decision.ruleset_version,
         as_of=decision.as_of.isoformat(),

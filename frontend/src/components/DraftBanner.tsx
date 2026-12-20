@@ -6,11 +6,12 @@ export function DraftBanner() {
   return (
     <div
       role="note"
-      className="border-b border-brass-500/40 bg-brass-100 px-4 py-2 text-center text-sm font-semibold text-brass-700"
+      className="bg-brass-100 px-4 py-1.5 text-center text-[0.8rem] font-semibold text-brass-900"
     >
+      <span className="me-2 inline-block h-1.5 w-1.5 translate-y-[-1px] rounded-full bg-brass-700 align-middle" aria-hidden="true" />
       {t.common.draftBanner}
       {language.code !== "en" ? (
-        <span lang="en" dir="ltr" className="block text-xs font-medium opacity-80">
+        <span lang="en" dir="ltr" className="ms-2 font-medium text-brass-900/70">
           {en.common.draftBanner}
         </span>
       ) : null}

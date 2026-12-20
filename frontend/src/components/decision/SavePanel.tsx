@@ -20,9 +20,9 @@ export function SavePanel({ session, disabled }: { session: SessionView; disable
     return (
       <Link
         to="/signin?next=/assess&mode=register"
-        className="flex items-center gap-3 rounded-2xl bg-navy-800 px-4 py-3 text-cream-50 shadow-sm transition hover:bg-navy-700 print:hidden"
+        className="flex items-center gap-3 rounded-xl bg-white px-4 py-3 text-ink-900 ring-1 ring-ink-100 transition-colors hover:ring-brass-500 print:hidden"
       >
-        <BellIcon className="h-6 w-6 shrink-0 text-brass-500" />
+        <BellIcon className="h-5 w-5 shrink-0 text-brass-700" />
         <span className="font-semibold">{t.save.signIn}</span>
       </Link>
     );
@@ -30,7 +30,7 @@ export function SavePanel({ session, disabled }: { session: SessionView; disable
 
   if (savedVersion === current) {
     return (
-      <p role="status" className="flex items-center gap-3 rounded-2xl bg-success-50 px-4 py-3 font-semibold text-success-700 ring-1 ring-success-700/30 print:hidden">
+      <p role="status" className="flex items-center gap-3 rounded-xl bg-success-50 px-4 py-3 font-semibold text-success-700 ring-1 ring-success-700/30 print:hidden">
         <CheckIcon className="h-6 w-6 shrink-0" />
         {t.save.saved}
       </p>
@@ -54,7 +54,7 @@ export function SavePanel({ session, disabled }: { session: SessionView; disable
         type="button"
         disabled={disabled || state === "saving"}
         onClick={() => void save()}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-brass-700 px-4 py-3 font-bold text-white shadow-md transition hover:bg-brass-500 disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-ink-900 px-4 py-3 font-bold text-paper-50 transition-colors hover:bg-ink-800 disabled:opacity-60"
       >
         <BellIcon className="h-5 w-5" />
         {state === "saving" ? t.save.saving : t.save.cta}
