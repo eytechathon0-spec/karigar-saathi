@@ -1,0 +1,146 @@
+from __future__ import annotations
+
+from datetime import datetime
+from enum import StrEnum
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.domain.catalog import FactKind, FactName
+from app.domain.decision import ConflictObservation, GSTDecision
+from app.domain.facts import FactStatus, SourceType
+
+DRAFT_NOTICE = "DRAFT ONLY – NOT SUBMITTED TO ANY GOVERNMENT PORTAL"
+
+
+class InputMode(StrEnum):
+    TYPED = "typed"
+    SPOKEN = "spoken"
+
+
+class TurnKind(StrEnum):
+    MESSAGE = "message"
+    ANSWER = "answer"
+    EDIT = "edit"
+    OBSERVATION = "observation"
+
+
+class MessageRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "examples": [
+                {
+                    "text": "Main Moradabad mein peetal ka artware haath se banata hoon. Jaipur bhi bhejta hoon.",
+                    "input_mode": "typed",
+                }
+            ]
+        },
+    )
+
+    text: str = Field(min_length=1, max_length=1000)
+    input_mode: InputMode = InputMode.TYPED
+
+
+class AnswerRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    fact: FactName
+    value: Any = None
+    declared_unknown: bool = False
+
+
+class FactEditRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    value: Any
+
+
+class CapturedFact(BaseModel):
+    fact: FactName
+    kind: FactKind
+    value: Any = None
+    status: FactStatus
+    confidence: float | None = None
+    declared_unknown: bool = False
+    candidates: list[Any] = Field(default_factory=list)
+
+
+class RejectedFact(BaseModel):
+    fact: FactName
+    reason: str
+
+
+class TurnSummary(BaseModel):
+    id: int
+    kind: TurnKind
+    input_mode: InputMode | None = None
+    text: str | None = None
+    captured: list[CapturedFact] = Field(default_factory=list)
+    rejected: list[RejectedFact] = Field(default_factory=list)
+    understood: bool
+    at: datetime
+
+
+class FactView(BaseModel):
+    name: FactName
+    label: str
+    kind: FactKind
+    choices: list[str] = Field(default_factory=list)
+    core: bool
+    status: FactStatus
+    value: Any = None
+    candidates: list[Any] = Field(default_factory=list)
+    confidence: float | None = None
+    source_type: SourceType | None = None
+    source_reference: str | None = None
+    original_statement: str | None = None
+    declared_unknown: bool = False
+    conflicting: list[ConflictObservation] = Field(default_factory=list)
+
+
+class HsnSuggestion(BaseModel):
+    hsn: str
+    description: str
+    rate_percent: float
+
+
+class QuestionPrompt(BaseModel):
+    fact: FactName
+    reason: Literal["missing", "clarification", "conflict"]
+    kind: FactKind
+    label: str
+    choices: list[str] = Field(default_factory=list)
+    candidates: list[Any] = Field(default_factory=list)
+    suggestion: HsnSuggestion | None = None
+
+
+class SessionView(BaseModel):
+    id: str
+    created_at: datetime
+    updated_at: datetime
+    expires_at: datetime
+    draft_notice: str = DRAFT_NOTICE
+    facts: list[FactView]
+    decision: GSTDecision
+    question: QuestionPrompt | None
+    turns: list[TurnSummary]
+
+
+class TurnResponse(BaseModel):
+    turn: TurnSummary
+    session: SessionView
+
+
+class FactCatalogEntry(BaseModel):
+    name: FactName
+    label: str
+    kind: FactKind
+    choices: list[str]
+    priority: int
+    core: bool
+
+
+class FactCatalog(BaseModel):
+    facts: list[FactCatalogEntry]
+    states: list[str]

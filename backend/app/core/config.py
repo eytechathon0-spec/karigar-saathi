@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
     rate_limit_per_minute: int = Field(default=120, ge=1)
     max_request_bytes: int = Field(default=1_048_576, ge=1024)
+    session_ttl_minutes: int = Field(default=360, ge=5)
+    max_sessions: int = Field(default=1000, ge=1)
+    max_turns_per_session: int = Field(default=200, ge=10)
 
     database_url: str = f"sqlite:///{BACKEND_ROOT / 'karigar_saathi.db'}"
     rules_dir: Path = BACKEND_ROOT / "rules"

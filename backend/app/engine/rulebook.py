@@ -207,6 +207,15 @@ class Rulebook:
                 return rule
         raise KeyError(rule_id)
 
+    def match_handicraft(self, product: str) -> HandicraftItem | None:
+        lowered = product.casefold()
+        best: tuple[int, HandicraftItem] | None = None
+        for item in self.handicraft_items:
+            for keyword in item.keywords:
+                if keyword.casefold() in lowered and (best is None or len(keyword) > best[0]):
+                    best = (len(keyword), item)
+        return best[1] if best else None
+
     def canonical_state(self, raw: str) -> str | None:
         lowered = " ".join(raw.split()).casefold()
         for state in self.states.canonical:

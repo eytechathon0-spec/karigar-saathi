@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import timedelta
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,6 +15,8 @@ from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.core.rate_limit import TokenBucketLimiter
 from app.engine.rulebook import load_rulebook
+from app.services.conversation_service import ConversationService
+from app.services.session_store import SessionStore
 
 logger = logging.getLogger("karigar_saathi")
 
@@ -23,6 +26,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings: Settings = app.state.settings
     configure_logging(settings.log_level)
     app.state.rulebook = load_rulebook(settings.rules_dir)
+    app.state.conversations = ConversationService(
+        app.state.rulebook,
+        SessionStore(ttl=timedelta(minutes=settings.session_ttl_minutes), max_sessions=settings.max_sessions),
+        max_turns=settings.max_turns_per_session,
+    )
     logger.info(
         "rulebook loaded",
         extra={"ruleset_version": app.state.rulebook.version, "rules": len(app.state.rulebook.rules)},

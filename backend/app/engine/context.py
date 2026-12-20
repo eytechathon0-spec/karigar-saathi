@@ -148,11 +148,8 @@ def _handmade_dimension(sheet: FactSheet) -> tuple[Any, Dimension | None]:
 
 
 def _product_matches(rulebook: Rulebook, product: str) -> str | None:
-    lowered = product.casefold()
-    for item in rulebook.handicraft_items:
-        if any(keyword.casefold() in lowered for keyword in item.keywords):
-            return item.hsn
-    return None
+    item = rulebook.match_handicraft(product)
+    return item.hsn if item else None
 
 
 def _handicraft_dimension(sheet: FactSheet, rulebook: Rulebook) -> tuple[Any, Dimension | None, str | None]:

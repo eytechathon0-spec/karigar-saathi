@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { fetchHealth, type HealthResponse } from "../lib/api";
+import { useI18n } from "../i18n/useI18n";
+import { fetchHealth } from "../lib/api";
+import type { HealthResponse } from "../lib/types";
 
-type State =
-  | { kind: "loading" }
-  | { kind: "ready"; health: HealthResponse }
-  | { kind: "error"; message: string };
+type State = { kind: "loading" } | { kind: "ready"; health: HealthResponse } | { kind: "error"; message: string };
 
 export function BackendStatus() {
+  const { t } = useI18n();
   const [state, setState] = useState<State>({ kind: "loading" });
 
   useEffect(() => {
@@ -15,8 +15,7 @@ export function BackendStatus() {
       .then((health) => setState({ kind: "ready", health }))
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
-        const message = error instanceof Error ? error.message : "Unknown error";
-        setState({ kind: "error", message });
+        setState({ kind: "error", message: error instanceof Error ? error.message : "error" });
       });
     return () => controller.abort();
   }, []);
@@ -24,7 +23,7 @@ export function BackendStatus() {
   if (state.kind === "loading") {
     return (
       <p className="text-navy-700" aria-live="polite">
-        Checking the assessment service…
+        {t.status.checking}
       </p>
     );
   }
@@ -32,8 +31,10 @@ export function BackendStatus() {
   if (state.kind === "error") {
     return (
       <div role="alert" className="rounded-xl border border-danger-700/30 bg-white p-4 text-danger-700">
-        <p className="font-semibold">Assessment service is not reachable.</p>
-        <p className="text-sm">Start the backend with uvicorn and refresh this page. ({state.message})</p>
+        <p className="font-semibold">{t.status.unreachable}</p>
+        <p className="text-sm">
+          {t.status.unreachableHelp} ({state.message})
+        </p>
       </div>
     );
   }
@@ -42,22 +43,24 @@ export function BackendStatus() {
   return (
     <dl className="grid grid-cols-2 gap-3 rounded-xl border border-navy-100 bg-white p-4 text-sm sm:grid-cols-4">
       <div>
-        <dt className="text-navy-700">Service</dt>
+        <dt className="text-navy-700">{t.status.service}</dt>
         <dd className={health.status === "ok" ? "font-semibold text-success-700" : "font-semibold text-warning-700"}>
-          {health.status === "ok" ? "Online" : "Degraded"}
+          {health.status === "ok" ? t.status.online : t.status.degraded}
         </dd>
       </div>
       <div>
-        <dt className="text-navy-700">Rules loaded</dt>
+        <dt className="text-navy-700">{t.status.rules}</dt>
         <dd className="font-semibold">{health.rules_loaded}</dd>
       </div>
       <div>
-        <dt className="text-navy-700">Ruleset version</dt>
-        <dd className="font-mono font-semibold">{health.ruleset_version}</dd>
+        <dt className="text-navy-700">{t.status.ruleset}</dt>
+        <dd className="truncate font-mono font-semibold" title={health.ruleset_version}>
+          {health.ruleset_version.slice(0, 12)}
+        </dd>
       </div>
       <div>
-        <dt className="text-navy-700">Database</dt>
-        <dd className="font-semibold">{health.database === "ok" ? "Connected" : "Unavailable"}</dd>
+        <dt className="text-navy-700">{t.status.database}</dt>
+        <dd className="font-semibold">{health.database === "ok" ? t.status.connected : t.status.unavailable}</dd>
       </div>
     </dl>
   );

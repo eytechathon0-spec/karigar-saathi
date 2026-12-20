@@ -9,10 +9,14 @@ Built for EY Techathon 7.0, Problem Statement 3.
 
 ## What it does
 
-An artisan describes the business in Hindi, Urdu or Hinglish. The system extracts business facts,
-asks one follow-up question at a time, and a deterministic, versioned rules engine decides the GST
-registration pathway with a citation for every verdict. Conflicting or legally uncertain cases are
-routed to a CA instead of being guessed.
+An artisan describes the business by typing or speaking in English, Hindi or Hinglish. The system
+extracts business facts, asks one follow-up question at a time, and a deterministic, versioned rules
+engine decides the GST registration pathway with a citation for every verdict. Conflicting or legally
+uncertain cases are routed to a CA instead of being guessed.
+
+The interface is available in nine languages: English, हिन्दी, Hinglish, اردو (right to left), বাংলা,
+मराठी, ગુજરાતી, தமிழ் and తెలుగు. Every question can also be answered by tapping an option, so the
+assistant is usable in any of these languages even where free-text understanding is not yet available.
 
 | Pathway | When it applies |
 | --- | --- |
@@ -30,11 +34,12 @@ routed to a CA instead of being guessed.
 | --- | --- | --- |
 | 1 | Project setup, configuration, FastAPI, database models and migrations | Done |
 | 2 | Fact schema, YAML rulebook, deterministic rules engine, tests for all six scenarios | Done |
+| 2.5 | Demo assistant: rule-based Hinglish and Hindi fact extraction, conversation sessions, multilingual chat UI with voice input, Live State Panel, result card with citations, DEMO DATA scenarios | Done |
 | 3 | RAG knowledge base over official notifications | Planned |
 | 4 | Gemini fact extraction with strict JSON schemas | Planned |
 | 5 | Voice: Bhashini ASR and TTS, Faster-Whisper fallback | Planned |
 | 6 | Document upload and OCR verification | Planned |
-| 7 | Frontend assistant, Live State Panel, authentication | Scaffold only |
+| 7 | Authentication and saved assessments | Planned |
 | 8 | Readiness pack, mock REG-01 and escalation reports | Planned |
 | 9 | Integration and deployment | CI ready |
 
@@ -52,14 +57,21 @@ karigar-saathi/
 │   │   ├── db/             SQLAlchemy models and session management
 │   │   ├── domain/         fact catalog, fact sheet with history and conflicts, decision models
 │   │   ├── engine/         rulebook loader, three-valued conditions, evaluator
+│   │   ├── extraction/     rule-based fact extraction from English, Hindi and Hinglish text
 │   │   ├── schemas/        request and response models
-│   │   ├── services/       application services used by the API
+│   │   ├── services/       evaluation, conversation sessions and the session store
 │   │   └── main.py         FastAPI application factory
 │   ├── rules/              versioned YAML rulebook (8 files)
 │   ├── migrations/         Alembic migrations
 │   ├── tests/              unit, scenario, API and database tests
 │   └── Dockerfile          Hugging Face Spaces image
-├── frontend/               React + Vite + TypeScript + Tailwind
+├── frontend/
+│   └── src/
+│       ├── components/     chat, quick answers, fact panel, result card, demo scenarios, layout
+│       ├── hooks/          assessment state, speech recognition, catalog
+│       ├── i18n/           language provider and nine locale files
+│       ├── lib/            API client, types, formatting, reply composer, speech helpers
+│       └── pages/          home, assessment, not found
 ├── docs/                   implementation plan
 └── .github/workflows/      CI
 ```
@@ -105,8 +117,9 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:5173>. The home page shows whether the backend is online, the number of rules
-loaded and the ruleset version. In development, Vite forwards `/api` to `http://localhost:8000`.
+Open <http://localhost:5173>. The home page lets you pick a language and shows whether the backend is
+online. **Start assessment** opens the assistant at `/assess`. In development, Vite forwards `/api` to
+`http://localhost:8000`.
 
 Shortcuts from the repository root: `make install`, `make migrate`, `make dev-backend`,
 `make dev-frontend`, `make test`, `make lint`.
@@ -132,6 +145,40 @@ The suite covers:
 
 Lint and format checks: `ruff check .` and `ruff format --check .`. Frontend type check and build:
 `npm run build` in `frontend/`.
+
+### Try the assistant
+
+1. Start the backend and the frontend as above and open <http://localhost:5173>.
+2. Pick a language and press **Start assessment**.
+3. Type, or press the microphone and say (Chrome or Edge):
+   *Main Moradabad mein peetal ka artware haath se banata hoon. Jaipur bhi bhejta hoon.*
+   The fact panel fills in the State, district, product, how the goods are made and the other State.
+4. The assistant asks for the yearly turnover. Type *15 lakh*, or just *15* and confirm the suggested ₹15 lakh.
+5. Answer *online nahi bechta* or tap **No**.
+6. Tap the suggested HSN code 7419 80. The result card shows **Handicraft exemption (with conditions)**,
+   the PAN and e-way bill requirements and the notifications they come from.
+7. Press **Edit** next to *How goods are made*, choose **By machine** and watch the result change to
+   regular registration.
+
+The **Demo scenarios** panel (marked DEMO DATA) plays six complete conversations:
+
+| Scenario | Expected result |
+| --- | --- |
+| Handmade brass, ships to Jaipur | Handicraft exemption, with PAN and e-way bill conditions |
+| Machine-pressed brass | Regular GST registration (REG-01) |
+| Sells only in Moradabad, ₹25 lakh | Registration not required |
+| Meesho seller within UP, ₹8 lakh | E-commerce enrolment without GSTIN |
+| Spoken ₹15 lakh vs sales register ₹32 lakh | CA review with both values; tap one to resolve it |
+| Goods plus polishing service | CA review, mixed supplier is an unresolved legal question |
+
+The same scripts run in the backend test suite (`tests/scenarios/test_demo_conversations.py`), so the
+demo cannot drift away from the engine.
+
+Phrases the extractor understands include amounts such as *15 lakh*, *1.5 crore*, *₹32,00,000*,
+*dedh lakh* and *mahine ka 2 lakh* (annualised), places and cities in Roman or Devanagari script,
+*haath se* / *machine se* / *dono*, marketplace names, *dusre state*, *sirf local*, *PAN card hai*,
+*pata nahi* (recorded as unknown, never as no) and short answers such as *haan* or *nahi* to the
+current question. Anything it cannot read is left untouched and the quick-answer buttons remain.
 
 ### Try the rules engine by hand
 
@@ -198,6 +245,14 @@ Things to try next:
 | GET | `/api/health` | Service, database and ruleset status |
 | POST | `/api/gst/evaluate` | Evaluate the pathway from ordered fact observations |
 | GET | `/api/gst/rules` | Every encoded rule with its citation, plus unresolved cases |
+| POST | `/api/sessions` | Start an assessment; returns facts, decision and the first question |
+| GET | `/api/sessions/catalog` | Facts the assistant records and the recognised States |
+| GET | `/api/sessions/{id}` | Current facts, decision, next question and turn history |
+| POST | `/api/sessions/{id}/messages` | Send typed or spoken text; facts are extracted and the pathway re-evaluated |
+| POST | `/api/sessions/{id}/answers` | Answer the current question with a structured value or "don't know" |
+| PATCH | `/api/sessions/{id}/facts/{fact}` | Correct a fact from the fact panel |
+| POST | `/api/sessions/{id}/observations` | Record a structured observation, for example a value read from a document |
+| DELETE | `/api/sessions/{id}` | End an assessment and discard its facts |
 
 Errors use one shape: `{"error": {"code", "message", "details", "request_id"}}`. Every response carries
 an `X-Request-ID` header. Requests are rate limited per client and request bodies are size limited.
@@ -213,6 +268,9 @@ All settings are environment variables with the `KS_` prefix. See `backend/.env.
 | `KS_CORS_ORIGINS` | Comma-separated allowed origins | `http://localhost:5173` |
 | `KS_RATE_LIMIT_PER_MINUTE` | Requests per client per minute | `120` |
 | `KS_RULES_DIR` | Rulebook directory | `backend/rules` |
+| `KS_SESSION_TTL_MINUTES` | Idle time before an assessment is discarded | `360` |
+| `KS_MAX_SESSIONS` | Assessments kept in memory at once | `1000` |
+| `KS_MAX_TURNS_PER_SESSION` | Messages and answers per assessment | `200` |
 | `KS_GEMINI_API_KEY`, `KS_GROQ_API_KEY` | Fact extraction (Phase 4) | unset |
 | `KS_BHASHINI_USER_ID`, `KS_BHASHINI_API_KEY`, `KS_SARVAM_API_KEY` | Voice (Phase 5) | unset |
 | `KS_SUPABASE_URL`, `KS_SUPABASE_SERVICE_ROLE_KEY` | Document storage (Phase 6) | unset |
@@ -234,6 +292,14 @@ Frontend: `VITE_API_BASE_URL` (default `/api`). Secrets are never read by the fr
   notifications before production use.
 - Source page numbers are empty until the RAG pipeline (Phase 3) indexes the official PDFs.
 - The prototype assesses registration for a single principal place of business and one PAN.
+- Free-text understanding uses a rule-based extractor for English, Hindi and Hinglish. Other interface
+  languages rely on the quick-answer buttons until LLM extraction (Phase 4) is added.
+- Voice input and read-aloud use the browser's Web Speech API, which works best in Chrome and Edge.
+  Bhashini voice (Phase 5) will replace it.
+- Assessment sessions are held in server memory and expire after six hours of inactivity; they are not
+  yet saved to the database. PAN and Aadhaar numbers in messages are masked before they are stored.
+- Interface translations should be reviewed by native speakers before real users see them. Legal
+  explanations and citations are deliberately shown in English, exactly as written in the rulebook.
 
 ## Disclaimer
 
