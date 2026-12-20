@@ -103,7 +103,7 @@ def _fact_operand(record: FactRecord) -> tuple[Any, Dimension | None]:
     question = None if record.declared_unknown else record.name
     if record.status is FactStatus.UNCERTAIN:
         if spec.enumerable:
-            values = tuple(record.candidates) if record.candidates else spec.domain
+            values = tuple(record.candidates) if len(record.candidates) > 1 else spec.domain
             return None, Dimension(key, values, FactStatus.UNCERTAIN, (record.name,), question)
         if spec.kind is FactKind.COUNT:
             return None, Dimension(key, (0, 1), FactStatus.UNCERTAIN, (record.name,), question)

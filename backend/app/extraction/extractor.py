@@ -28,6 +28,9 @@ ANSWER_CONFIDENCE = 0.95
 INFERRED_CONFIDENCE = 0.75
 GUESS_CONFIDENCE = 0.5
 FUZZY_PLACE_CONFIDENCE = 0.7
+PLACE_FACTS = frozenset(
+    {FactName.STATE, FactName.DISTRICT, FactName.INTER_STATE_DESTINATIONS, FactName.INTER_STATE_SALES}
+)
 SHORT_ANSWER_TOKENS = 8
 
 _FROM_WORDS = frozenset({"se", "से", "from"})
@@ -362,6 +365,8 @@ class RuleBasedExtractor:
         found: dict[FactName, ExtractedFact],
     ) -> None:
         roles = [p for p in signals.places if not p.negated]
+        if expected is not None and expected not in PLACE_FACTS and all(p.role == "unknown" for p in roles):
+            roles = []
         if expected is FactName.STATE:
             roles = [_PlaceRole(p.mention, "location", p.negated, p.only) if p.role == "unknown" else p for p in roles]
         location = next((p for p in roles if p.role == "location"), None)

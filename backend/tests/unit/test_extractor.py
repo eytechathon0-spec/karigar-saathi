@@ -254,3 +254,15 @@ def test_fuzzy_state_match_needs_the_state_question(extractor: RuleBasedExtracto
 def test_misheard_destination_answer(extractor: RuleBasedExtractor) -> None:
     found = values(extractor, "Bengaal", expected="inter_state_destinations", known=KnownFacts(state="Uttar Pradesh"))
     assert found["inter_state_destinations"] == ["West Bengal"]
+
+
+def test_bare_state_name_for_another_question_is_ignored(extractor: RuleBasedExtractor) -> None:
+    found = values(extractor, "Assam.", expected="supply_category", known=KnownFacts(state="West Bengal"))
+    assert "inter_state_sales" not in found and "inter_state_destinations" not in found
+
+
+def test_destination_with_a_cue_is_still_understood(extractor: RuleBasedExtractor) -> None:
+    found = values(
+        extractor, "Assam bhi bhejta hoon", expected="supply_category", known=KnownFacts(state="West Bengal")
+    )
+    assert found["inter_state_destinations"] == ["Assam"]
