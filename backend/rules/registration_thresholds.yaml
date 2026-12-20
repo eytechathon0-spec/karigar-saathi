@@ -435,3 +435,31 @@ rules:
     effective_to: null
     status: established
     ca_verification_required: true
+
+  - id: REG-052
+    name: Job work for other States above the services threshold
+    kind: pathway
+    target: GST_REGISTRATION
+    priority: 62
+    conditions:
+      all:
+        - {fact: supply_category, eq: job_work}
+        - {fact: inter_state_sales, eq: true}
+        - {fact: annual_turnover, gt: {threshold: services}}
+    threshold: services
+    exclusions: []
+    outcome:
+      pathway: REGULAR_REGISTRATION
+      verdict: APPLICABLE
+      explanation: >-
+        The business does job work for clients in other States with an aggregate turnover of
+        {annual_turnover}. Read as a service, this exceeds the {threshold_services} services limit in
+        {state}; read as an inter-State supply of goods, registration is compulsory at any turnover.
+        Registration is required under either reading. The applicable tax rate for the job work
+        remains to be confirmed by a CA.
+    citation:
+      <<: *src_services
+    effective_from: 2017-10-13
+    effective_to: null
+    status: secondary_source
+    ca_verification_required: true

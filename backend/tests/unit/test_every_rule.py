@@ -121,6 +121,19 @@ CASES = [
         Pathway.NOT_REQUIRED,
     ),
     Case(
+        "REG-052",
+        {
+            "state": "Jharkhand",
+            "supply_category": "job_work",
+            "inter_state_sales": True,
+            "annual_turnover": 2_500_000,
+        },
+        "GST_REGISTRATION",
+        Verdict.APPLICABLE,
+        DecisionStatus.DETERMINED,
+        Pathway.REGULAR_REGISTRATION,
+    ),
+    Case(
         "REG-051",
         {
             "state": "Uttar Pradesh",

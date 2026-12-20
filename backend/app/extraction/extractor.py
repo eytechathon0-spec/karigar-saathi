@@ -133,7 +133,8 @@ class RuleBasedExtractor:
         self._finish_manufacturing(signals, found)
         self._finish_supply(signals, found)
         self._finish_ecommerce(signals, found)
-        self._finish_places(signals, known, expected, found)
+        bare_place = expected is not None and expected not in PLACE_FACTS and _only_places(signals, normalized)
+        self._finish_places(signals, known, None if bare_place else expected, found, ignore_unknown=bare_place)
         self._products(normalized, expected, found)
         self._identity(original, found)
         self._hsn(normalized, found)
@@ -363,10 +364,10 @@ class RuleBasedExtractor:
         known: KnownFacts,
         expected: FactName | None,
         found: dict[FactName, ExtractedFact],
+        *,
+        ignore_unknown: bool = False,
     ) -> None:
-        roles = [p for p in signals.places if not p.negated]
-        if expected is not None and expected not in PLACE_FACTS and all(p.role == "unknown" for p in roles):
-            roles = []
+        roles = [p for p in signals.places if not p.negated and not (ignore_unknown and p.role == "unknown")]
         if expected is FactName.STATE:
             roles = [_PlaceRole(p.mention, "location", p.negated, p.only) if p.role == "unknown" else p for p in roles]
         location = next((p for p in roles if p.role == "location"), None)
@@ -498,6 +499,13 @@ class RuleBasedExtractor:
             if 2 <= len(cleaned) <= 80 and any(ch.isalpha() for ch in cleaned):
                 return ExtractedFact(expected, cleaned, ANSWER_CONFIDENCE)
         return None
+
+
+def _only_places(signals: _Signals, normalized: str) -> bool:
+    if not signals.places:
+        return False
+    covered = sum(len(tokens(place.mention.text.casefold())) for place in signals.places)
+    return len(tokens(normalized)) - covered <= 1
 
 
 def _possession(segment: str, matches: list[Match]) -> bool | None:

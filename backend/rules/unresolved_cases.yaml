@@ -152,7 +152,7 @@ rules:
     name: Job work between the possible thresholds or across States
     kind: pathway
     target: GST_REGISTRATION
-    priority: 62
+    priority: 63
     conditions:
       all:
         - {fact: supply_category, eq: job_work}
