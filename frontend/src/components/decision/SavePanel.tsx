@@ -20,7 +20,7 @@ export function SavePanel({ session, disabled }: { session: SessionView; disable
     return (
       <Link
         to="/signin?next=/assess&mode=register"
-        className="flex items-center gap-3 rounded-xl bg-white px-4 py-3 text-ink-900 ring-1 ring-ink-100 transition-colors hover:ring-brass-500 print:hidden"
+        className="flex items-center gap-3 rounded-xl bg-surface px-4 py-3 text-ink-900 ring-1 ring-ink-100 transition-colors hover:ring-brass-500 print:hidden"
       >
         <BellIcon className="h-5 w-5 shrink-0 text-brass-700" />
         <span className="font-semibold">{t.save.signIn}</span>

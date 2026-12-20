@@ -137,7 +137,7 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:5173>. The home page lets you pick a language and shows whether the backend is
+Open <http://localhost:5173>. The interface opens in a dark theme; the sun and moon button in the header switches to light and remembers the choice. The home page lets you pick a language and shows whether the backend is
 online. **Start assessment** opens the assistant at `/assess`. In development, Vite forwards `/api` to
 `http://localhost:8000`.
 

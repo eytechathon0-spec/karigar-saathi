@@ -6,6 +6,8 @@ export const hinglish: Messages = {
     tagline: "Karigaron aur chhote nirmataon ke liye GST registration guidance",
     draftBanner: "SIRF DRAFT – KISI BHI SARKARI PORTAL PAR SUBMIT NAHI KIYA GAYA",
     language: "Bhasha",
+    themeLight: "Light theme par jaayein",
+    themeDark: "Dark theme par jaayein",
     newAssessment: "Nayi jaanch",
     retry: "Phir se try karein",
     cancel: "Cancel",

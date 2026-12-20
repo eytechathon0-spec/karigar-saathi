@@ -6,6 +6,8 @@ export const bn: Messages = {
     tagline: "কারিগর ও ছোট উৎপাদকদের জন্য GST নিবন্ধন নির্দেশিকা",
     draftBanner: "শুধুমাত্র খসড়া – কোনো সরকারি পোর্টালে জমা দেওয়া হয়নি",
     language: "ভাষা",
+    themeLight: "হালকা থিমে যান",
+    themeDark: "গাঢ় থিমে যান",
     newAssessment: "নতুন যাচাই",
     retry: "আবার চেষ্টা করুন",
     cancel: "বাতিল",

@@ -6,6 +6,8 @@ export const gu: Messages = {
     tagline: "કારીગરો અને નાના ઉત્પાદકો માટે GST નોંધણી માર્ગદર્શન",
     draftBanner: "ફક્ત ડ્રાફ્ટ – કોઈ પણ સરકારી પોર્ટલ પર રજૂ કરેલ નથી",
     language: "ભાષા",
+    themeLight: "હળવી થીમ પર જાઓ",
+    themeDark: "ઘેરી થીમ પર જાઓ",
     newAssessment: "નવી તપાસ",
     retry: "ફરી પ્રયત્ન કરો",
     cancel: "રદ કરો",

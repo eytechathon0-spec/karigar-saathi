@@ -60,7 +60,7 @@ export function DemoPanel({ assessment, onRunning }: DemoPanelProps) {
           <span id="demo-title" className="text-base font-bold text-ink-900">
             {t.demo.title}
           </span>
-          <span className="rounded-md bg-brass-700 px-2 py-0.5 text-xs font-bold text-white">{t.demo.label}</span>
+          <span className="rounded-md bg-brass-700 px-2 py-0.5 text-xs font-bold text-surface">{t.demo.label}</span>
         </span>
         <span aria-hidden="true" className="text-ink-700 transition-transform group-open:rotate-180">
           ▾
@@ -77,7 +77,7 @@ export function DemoPanel({ assessment, onRunning }: DemoPanelProps) {
                 type="button"
                 disabled={running !== null || assessment.busy}
                 onClick={() => void play(scenario)}
-                className="flex h-full w-full flex-col items-start gap-1 rounded-xl bg-white p-3 text-start ring-1 ring-ink-100 transition-colors hover:ring-brass-500 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex h-full w-full flex-col items-start gap-1 rounded-xl bg-surface p-3 text-start ring-1 ring-ink-100 transition-colors hover:ring-brass-500 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <span className="font-semibold text-ink-900">{copy.title}</span>
                 <span className="text-sm text-ink-700">{copy.summary}</span>

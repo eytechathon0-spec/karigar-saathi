@@ -30,7 +30,7 @@ export function BackendStatus() {
 
   if (state.kind === "error") {
     return (
-      <div role="alert" className="rounded-xl border border-danger-700/30 bg-white p-4 text-danger-700">
+      <div role="alert" className="rounded-xl border border-danger-700/30 bg-surface p-4 text-danger-700">
         <p className="font-semibold">{t.status.unreachable}</p>
         <p className="text-sm">
           {t.status.unreachableHelp} ({state.message})
@@ -41,7 +41,7 @@ export function BackendStatus() {
 
   const { health } = state;
   return (
-    <dl className="grid grid-cols-2 gap-3 rounded-xl border border-ink-100 bg-white p-4 text-sm sm:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-3 rounded-xl border border-ink-100 bg-surface p-4 text-sm sm:grid-cols-4">
       <div>
         <dt className="text-ink-700">{t.status.service}</dt>
         <dd className={health.status === "ok" ? "font-semibold text-success-700" : "font-semibold text-warning-700"}>

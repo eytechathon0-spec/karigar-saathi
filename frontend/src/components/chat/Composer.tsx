@@ -134,8 +134,8 @@ export function Composer({ disabled, transcribing, llmAvailable, serverVoice, on
           aria-pressed={listening}
           aria-label={listening ? t.chat.micStop : t.chat.micStart}
           title={micMessage ?? (listening ? t.chat.micStop : t.chat.micStart)}
-          className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-            listening ? "bg-danger-700 text-white ring-4 ring-danger-700/25" : "bg-ink-900 text-brass-300 hover:bg-ink-800"
+          className={`keep-dark inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full ring-1 ring-brass-300/30 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+            listening ? "bg-danger-700 text-surface ring-4 ring-danger-700/25" : "bg-ink-900 text-brass-300 hover:bg-ink-800"
           }`}
         >
           {listening ? <StopIcon /> : <MicIcon />}
@@ -152,7 +152,7 @@ export function Composer({ disabled, transcribing, llmAvailable, serverVoice, on
           onKeyDown={onKeyDown}
           maxLength={1000}
           placeholder={t.chat.placeholder}
-          className="min-h-12 flex-1 resize-none rounded-2xl border border-ink-700/30 bg-white px-4 py-2.5 text-base text-ink-900 placeholder:text-ink-700/50 focus:border-ink-700 disabled:opacity-60"
+          className="min-h-12 flex-1 resize-none rounded-2xl border border-ink-700/30 bg-surface px-4 py-2.5 text-base text-ink-900 placeholder:text-ink-700/50 focus:border-ink-700 disabled:opacity-60"
         />
         <button
           type="submit"

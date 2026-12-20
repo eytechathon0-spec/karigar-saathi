@@ -52,7 +52,7 @@ function ChecklistRow({
     <li className="flex items-start gap-3 py-3">
       <span
         className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
-          item.status === "ready" ? "bg-success-700 text-white" : "bg-white ring-1 ring-ink-100"
+          item.status === "ready" ? "bg-success-700 text-surface" : "bg-surface ring-1 ring-ink-100"
         }`}
         aria-hidden="true"
       >
@@ -113,7 +113,7 @@ function DocumentCard({
     <article className="rounded-xl bg-paper-50 p-4 ring-1 ring-ink-100">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-ink-800 ring-1 ring-ink-100">
+          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface text-ink-800 ring-1 ring-ink-100">
             <DocumentIcon />
           </span>
           <div className="min-w-0">
@@ -162,7 +162,7 @@ function DocumentCard({
             {document.facts.map((item) => (
               <li
                 key={item.fact}
-                className={`rounded-md px-2 py-1 text-sm ${item.applied ? "bg-success-50 text-success-700" : "bg-white text-ink-900 ring-1 ring-ink-100"}`}
+                className={`rounded-md px-2 py-1 text-sm ${item.applied ? "bg-success-50 text-success-700" : "bg-surface text-ink-900 ring-1 ring-ink-100"}`}
               >
                 <span className="font-semibold">{t.facts[item.fact]}:</span> {item.display}
                 {item.applied ? <CheckIcon className="ms-1 inline h-3.5 w-3.5" /> : null}
@@ -235,7 +235,7 @@ export function DocumentsPanel({ session, assessment, disabled }: { session: Ses
     checklist?.context === "not_needed" ? t.docs.contextNotNeeded : checklist?.context === "maybe" ? t.docs.contextMaybe : null;
 
   return (
-    <section aria-labelledby="documents-title" className="rounded-2xl bg-white ring-1 ring-ink-100">
+    <section aria-labelledby="documents-title" className="rounded-2xl bg-surface ring-1 ring-ink-100">
       <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-4">
         <div className="min-w-0">
           <h2 id="documents-title" className="text-lg font-bold text-ink-900">

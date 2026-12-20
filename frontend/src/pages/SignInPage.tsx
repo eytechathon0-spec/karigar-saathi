@@ -9,7 +9,7 @@ import { authErrorMessage } from "../lib/errors";
 type Mode = "signIn" | "register";
 
 const field =
-  "min-h-12 w-full rounded-xl border border-ink-700/30 bg-white px-4 text-lg text-ink-900 placeholder:text-ink-700/40 focus:border-ink-700";
+  "min-h-12 w-full rounded-xl border border-ink-700/30 bg-surface px-4 text-lg text-ink-900 placeholder:text-ink-700/40 focus:border-ink-700";
 
 function safeNext(value: string | null): string {
   return value && value.startsWith("/") && !value.startsWith("//") ? value : "/account";
@@ -60,7 +60,7 @@ export function SignInPage() {
         setError(null);
       }}
       className={`min-h-11 flex-1 rounded-lg text-sm font-bold transition-colors ${
-        mode === value ? "bg-white text-ink-900 ring-1 ring-ink-100" : "text-ink-700 hover:text-ink-900"
+        mode === value ? "bg-surface text-ink-900 ring-1 ring-ink-100" : "text-ink-700 hover:text-ink-900"
       }`}
     >
       {label}
@@ -70,7 +70,7 @@ export function SignInPage() {
   return (
     <AppShell>
       <main className="mx-auto grid w-full max-w-5xl flex-1 items-start gap-8 px-4 py-10 md:grid-cols-2">
-        <section className="rounded-2xl bg-ink-900 p-8 text-paper-50">
+        <section className="keep-dark rounded-2xl bg-ink-900 p-8 text-paper-50">
           <ShieldIcon className="h-9 w-9 text-brass-300" />
           <h1 className="mt-4 text-[2rem] font-bold leading-tight tracking-[-0.01em]">{t.auth.title}</h1>
           <p className="mt-2 text-lg leading-relaxed text-ink-100/85">{t.auth.subtitle}</p>
@@ -83,7 +83,7 @@ export function SignInPage() {
             ))}
           </ul>
         </section>
-        <section className="rounded-2xl bg-white p-6 ring-1 ring-ink-100 sm:p-8">
+        <section className="rounded-2xl bg-surface p-6 ring-1 ring-ink-100 sm:p-8">
           <div role="tablist" className="flex gap-1 rounded-xl bg-ink-50 p-1">
             {tab("signIn", t.auth.signInTab)}
             {tab("register", t.auth.registerTab)}

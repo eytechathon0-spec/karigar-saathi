@@ -32,7 +32,7 @@ const STATUS_PILL: Record<DecisionStatus, string> = {
   HUMAN_REVIEW: "bg-danger-50 text-danger-700 ring-danger-700/30",
 };
 
-const card = "rounded-2xl bg-white p-5 ring-1 ring-ink-100";
+const card = "rounded-2xl bg-surface p-5 ring-1 ring-ink-100";
 
 function usePathwayLabel() {
   const { t } = useI18n();
@@ -48,13 +48,13 @@ function AlertCard({ item, onOpen }: { item: NotificationView; onOpen: (id: stri
     ? ((t.dashboard.scenarios as Record<string, string>)[payload.scenario] ?? payload.title)
     : t.dashboard.ruleUpdate;
   return (
-    <li className={`rounded-2xl border p-4 ${item.read_at ? "border-ink-100 bg-white" : "border-brass-500 bg-brass-50"}`}>
+    <li className={`rounded-2xl border p-4 ${item.read_at ? "border-ink-100 bg-surface" : "border-brass-500 bg-brass-50"}`}>
       <div className="flex flex-wrap items-center gap-2">
         {item.read_at ? null : (
-          <span className="rounded-full bg-danger-700 px-2 py-0.5 text-[11px] font-bold text-white">{t.dashboard.new}</span>
+          <span className="rounded-full bg-danger-700 px-2 py-0.5 text-[11px] font-bold text-surface">{t.dashboard.new}</span>
         )}
         {item.demo ? (
-          <span className="rounded-md bg-brass-700 px-2 py-0.5 text-xs font-bold text-white">
+          <span className="rounded-md bg-brass-700 px-2 py-0.5 text-xs font-bold text-surface">
             {t.demo.label}
           </span>
         ) : null}
@@ -148,7 +148,7 @@ function AssessmentCard({
           onClick={() => (confirming ? onDelete(item.id) : setConfirming(true))}
           onBlur={() => setConfirming(false)}
           className={`min-h-10 rounded-xl px-3 text-sm font-semibold ${
-            confirming ? "bg-danger-700 text-white" : "text-danger-700 hover:bg-danger-50"
+            confirming ? "bg-danger-700 text-surface" : "text-danger-700 hover:bg-danger-50"
           }`}
         >
           {confirming ? t.dashboard.confirmDelete : t.dashboard.delete}
@@ -283,7 +283,7 @@ export function AccountPage() {
                 <BellIcon className="h-5 w-5 text-brass-700" />
                 {t.dashboard.alerts}
                 {unread ? (
-                  <span className="rounded-full bg-danger-700 px-2 py-0.5 text-xs text-white">{unread}</span>
+                  <span className="rounded-full bg-danger-700 px-2 py-0.5 text-xs text-surface">{unread}</span>
                 ) : null}
               </h2>
               {unread ? (
@@ -309,14 +309,14 @@ export function AccountPage() {
                 <h2 id="simulate-title" className="text-lg font-bold text-ink-900">
                   {t.dashboard.simulateTitle}
                 </h2>
-                <span className="rounded-md bg-brass-700 px-2 py-0.5 text-xs font-bold text-white">
+                <span className="rounded-md bg-brass-700 px-2 py-0.5 text-xs font-bold text-surface">
                   {t.demo.label}
                 </span>
               </div>
               <p className="mt-1 text-sm text-ink-700">{t.dashboard.simulateHelp}</p>
               <ul className="mt-3 space-y-2">
                 {scenarios.map((scenario) => (
-                  <li key={scenario.id} className="flex items-center justify-between gap-3 rounded-2xl bg-white p-3 ring-1 ring-ink-100">
+                  <li key={scenario.id} className="flex items-center justify-between gap-3 rounded-2xl bg-surface p-3 ring-1 ring-ink-100">
                     <span className="text-sm font-semibold text-ink-900">
                       {(t.dashboard.scenarios as Record<string, string>)[scenario.id] ?? scenario.title}
                     </span>
@@ -357,7 +357,7 @@ export function AccountPage() {
                   onClick={() => void removeAccount()}
                   onBlur={() => setConfirmDelete(false)}
                   className={`min-h-10 rounded-xl px-4 text-sm font-semibold ${
-                    confirmDelete ? "bg-danger-700 text-white" : "text-danger-700 hover:bg-danger-50"
+                    confirmDelete ? "bg-danger-700 text-surface" : "text-danger-700 hover:bg-danger-50"
                   }`}
                 >
                   {confirmDelete ? t.dashboard.confirmDeleteAccount : t.dashboard.deleteAccount}

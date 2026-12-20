@@ -51,7 +51,7 @@ export function AssessmentPage() {
     <AppShell actions={newButton}>
       {startError && !session ? (
         <main className="mx-auto w-full max-w-xl px-4 py-10">
-          <div role="alert" className="rounded-2xl border border-danger-700/30 bg-white p-6 text-center">
+          <div role="alert" className="rounded-2xl border border-danger-700/30 bg-surface p-6 text-center">
             <p className="font-semibold text-danger-700">{t.status.unreachable}</p>
             <p className="mt-1 text-sm text-ink-700">{t.status.unreachableHelp}</p>
             <button

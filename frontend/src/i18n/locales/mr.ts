@@ -6,6 +6,8 @@ export const mr: Messages = {
     tagline: "कारागीर आणि लहान उत्पादकांसाठी GST नोंदणी मार्गदर्शन",
     draftBanner: "फक्त मसुदा – कोणत्याही सरकारी पोर्टलवर सादर केलेले नाही",
     language: "भाषा",
+    themeLight: "फिकट थीमवर जा",
+    themeDark: "गडद थीमवर जा",
     newAssessment: "नवीन तपासणी",
     retry: "पुन्हा प्रयत्न करा",
     cancel: "रद्द करा",

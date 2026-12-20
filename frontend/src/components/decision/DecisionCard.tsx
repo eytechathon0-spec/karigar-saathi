@@ -175,7 +175,7 @@ export function DecisionCard({ decision }: { decision: GSTDecision }) {
         </div>
       ))}
       {details.length ? (
-        <div className="rounded-2xl bg-white px-5 py-4 ring-1 ring-ink-100">
+        <div className="rounded-2xl bg-surface px-5 py-4 ring-1 ring-ink-100">
           <div className="divide-y divide-ink-100">{details}</div>
           <p className="mt-3 border-t border-ink-100 pt-3 text-xs text-ink-700">{t.decision.englishNote}</p>
         </div>

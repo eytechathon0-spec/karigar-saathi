@@ -4,6 +4,7 @@ import { useAuth } from "../../auth/useAuth";
 import { useI18n } from "../../i18n/useI18n";
 import { BellIcon, UserIcon } from "../icons";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { ThemeToggle } from "./ThemeToggle";
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
   `relative px-3 py-2 text-[0.95rem] font-medium transition-colors after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-full ${
@@ -14,7 +15,7 @@ export function AppHeader({ actions }: { actions?: ReactNode }) {
   const { t } = useI18n();
   const { status, user, unread } = useAuth();
   return (
-    <header className="border-b border-brass-500/30 bg-ink-900 text-paper-50 print:border-0 print:bg-white print:text-ink-900">
+    <header className="keep-dark border-b border-brass-500/30 bg-ink-900 text-paper-50 print:border-0 print:bg-surface print:text-ink-900">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
         <Link to="/" className="flex items-center gap-3 rounded-lg">
           <img src="/favicon.svg" alt="" className="h-9 w-9" />
@@ -54,6 +55,7 @@ export function AppHeader({ actions }: { actions?: ReactNode }) {
             </Link>
           ) : null}
           {actions}
+          <ThemeToggle />
           <LanguageSwitcher />
         </nav>
       </div>

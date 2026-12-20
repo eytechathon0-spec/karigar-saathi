@@ -40,7 +40,7 @@ export function HomePage() {
   return (
     <AppShell>
       <main className="flex-1">
-        <section className="bg-ink-900 text-paper-50">
+        <section className="keep-dark bg-ink-900 text-paper-50">
           <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-12 sm:px-6 md:grid-cols-[1.15fr_1fr] md:pb-24 md:pt-20">
             <div>
               <h1 className="max-w-[14ch] text-[2.6rem] font-bold leading-[1.05] tracking-[-0.02em] sm:text-[3.5rem]">
@@ -108,7 +108,7 @@ export function HomePage() {
           })}
         </section>
 
-        <div className="border-y border-ink-100 bg-white">
+        <div className="border-y border-ink-100 bg-surface">
           <div className="mx-auto grid max-w-6xl gap-12 px-4 py-14 sm:px-6 md:grid-cols-[1.2fr_1fr]">
             <section aria-labelledby="steps">
               <h2 id="steps" className="text-2xl font-bold tracking-[-0.01em] text-ink-900">

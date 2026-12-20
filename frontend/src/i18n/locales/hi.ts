@@ -6,6 +6,8 @@ export const hi: Messages = {
     tagline: "कारीगरों और छोटे निर्माताओं के लिए GST पंजीकरण मार्गदर्शन",
     draftBanner: "केवल ड्राफ्ट – किसी भी सरकारी पोर्टल पर जमा नहीं किया गया",
     language: "भाषा",
+    themeLight: "हल्की थीम पर जाएँ",
+    themeDark: "गहरी थीम पर जाएँ",
     newAssessment: "नई जाँच",
     retry: "फिर से कोशिश करें",
     cancel: "रद्द करें",

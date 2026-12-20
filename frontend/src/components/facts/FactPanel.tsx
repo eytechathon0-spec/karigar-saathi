@@ -132,7 +132,7 @@ export function FactPanel({ session, states, disabled, onEdit }: FactPanelProps)
   );
 
   return (
-    <section aria-labelledby="facts-title" className="rounded-2xl bg-white px-5 py-4 ring-1 ring-ink-100">
+    <section aria-labelledby="facts-title" className="rounded-2xl bg-surface px-5 py-4 ring-1 ring-ink-100">
       <div className="flex items-baseline justify-between gap-2">
         <h2 id="facts-title" className="text-lg font-bold text-ink-900">
           {t.panel.facts}

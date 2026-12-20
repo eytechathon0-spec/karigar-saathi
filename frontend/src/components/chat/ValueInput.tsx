@@ -20,11 +20,11 @@ interface ValueInputProps {
 }
 
 const chip =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-ink-700/30 bg-white px-4 text-sm font-semibold text-ink-800 transition hover:border-ink-700 hover:bg-ink-50 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-ink-700/30 bg-surface px-4 text-sm font-semibold text-ink-800 transition hover:border-ink-700 hover:bg-ink-50 disabled:cursor-not-allowed disabled:opacity-50";
 const primaryChip =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink-800 px-5 text-sm font-semibold text-paper-50 transition hover:bg-ink-700 disabled:cursor-not-allowed disabled:opacity-50";
 const field =
-  "min-h-11 rounded-xl border border-ink-700/30 bg-white px-3 text-base text-ink-900 placeholder:text-ink-700/50 focus:border-ink-700 disabled:opacity-50";
+  "min-h-11 rounded-xl border border-ink-700/30 bg-surface px-3 text-base text-ink-900 placeholder:text-ink-700/50 focus:border-ink-700 disabled:opacity-50";
 
 type Unit = "lakh" | "crore" | "rupees";
 

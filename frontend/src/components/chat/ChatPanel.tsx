@@ -50,7 +50,7 @@ function UserBubble({ entry }: { entry: UserEntry }) {
   }
   return (
     <div className="flex justify-end">
-      <div className="max-w-[85%] rounded-2xl rounded-ee-md bg-ink-800 px-4 py-2.5 text-paper-50">
+      <div className="keep-dark max-w-[85%] rounded-2xl rounded-ee-md bg-ink-800 px-4 py-2.5 text-paper-50">
         {tag ? <p className="mb-0.5 text-xs font-semibold text-brass-300">{tag}</p> : null}
         <p className="whitespace-pre-wrap break-words">{body}</p>
         {footnote ? <p className="mt-1 text-[11px] text-brass-100">{footnote}</p> : null}
@@ -82,7 +82,7 @@ function PendingCard({
         value={text}
         rows={2}
         onChange={(event) => setText(event.target.value)}
-        className="mt-2 w-full resize-none rounded-xl border border-ink-700/30 bg-white px-3 py-2 text-base text-ink-900"
+        className="mt-2 w-full resize-none rounded-xl border border-ink-700/30 bg-surface px-3 py-2 text-base text-ink-900"
       />
       <div className="mt-2 flex flex-wrap gap-2">
         <button
@@ -97,7 +97,7 @@ function PendingCard({
           type="button"
           disabled={disabled}
           onClick={onDiscard}
-          className="min-h-11 rounded-full border border-ink-700/30 bg-white px-5 text-sm font-semibold text-ink-800"
+          className="min-h-11 rounded-full border border-ink-700/30 bg-surface px-5 text-sm font-semibold text-ink-800"
         >
           {t.chat.discard}
         </button>
@@ -110,7 +110,7 @@ function AssistantBubble({ entry }: { entry: AssistantEntry }) {
   const { t } = useI18n();
   const reply = composeReply(entry, t);
   const tone =
-    entry.kind === "error" ? "border-danger-700/40 bg-danger-50" : "border-ink-100 bg-white";
+    entry.kind === "error" ? "border-danger-700/40 bg-danger-50" : "border-ink-100 bg-surface";
   return (
     <div className="flex justify-start">
       <div className={`max-w-[90%] rounded-2xl rounded-es-md border px-4 py-3 ${tone}`}>
@@ -292,7 +292,7 @@ export function ChatPanel({ assessment, states, llmAvailable, speechStatus, onVo
         )}
         {busy ? (
           <div className="flex justify-start">
-            <p className="rounded-2xl bg-white px-4 py-2 text-sm text-ink-700 ring-1 ring-ink-100">
+            <p className="rounded-2xl bg-surface px-4 py-2 text-sm text-ink-700 ring-1 ring-ink-100">
               <span className="inline-block animate-pulse">{t.chat.thinking}</span>
             </p>
           </div>

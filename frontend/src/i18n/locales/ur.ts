@@ -6,6 +6,8 @@ export const ur: Messages = {
     tagline: "کاریگروں اور چھوٹے کاروباریوں کے لیے GST رجسٹریشن کی رہنمائی",
     draftBanner: "صرف مسودہ – کسی سرکاری پورٹل پر جمع نہیں کیا گیا",
     language: "زبان",
+    themeLight: "ہلکی تھیم پر جائیں",
+    themeDark: "گہری تھیم پر جائیں",
     newAssessment: "نئی جانچ",
     retry: "دوبارہ کوشش کریں",
     cancel: "منسوخ کریں",

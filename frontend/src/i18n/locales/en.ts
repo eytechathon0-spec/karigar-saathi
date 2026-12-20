@@ -6,6 +6,8 @@ export const en = {
     tagline: "GST registration guidance for artisans and small makers",
     draftBanner: "DRAFT ONLY – NOT SUBMITTED TO ANY GOVERNMENT PORTAL",
     language: "Language",
+    themeLight: "Switch to light theme",
+    themeDark: "Switch to dark theme",
     newAssessment: "New assessment",
     retry: "Try again",
     cancel: "Cancel",
