@@ -97,6 +97,7 @@ export const ta: Messages = {
     hsnPlaceholder: "HSN குறியீடு, எ.கா. 741980",
     textPlaceholder: "உங்கள் பதிலை எழுதுங்கள்",
     chooseState: "உங்கள் மாநிலத்தைத் தேர்வு செய்யுங்கள்",
+    didYouMean: "நீங்கள் சொன்னது இதுவா:",
     suggested: "உங்கள் பொருளின் அடிப்படையில் பரிந்துரை",
     rate: "GST விகிதம் {rate}%",
     fromConversation: "நீங்கள் சொன்னது",

@@ -97,6 +97,7 @@ export const ur: Messages = {
     hsnPlaceholder: "HSN کوڈ، جیسے 741980",
     textPlaceholder: "اپنا جواب لکھیں",
     chooseState: "اپنی ریاست چنیں",
+    didYouMean: "کیا آپ کا مطلب ہے:",
     suggested: "آپ کی مصنوعات کی بنیاد پر تجویز",
     rate: "GST شرح {rate}%",
     fromConversation: "آپ نے کہا",

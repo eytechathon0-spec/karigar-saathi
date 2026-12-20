@@ -242,9 +242,14 @@ def test_misheard_state_names_are_matched(extractor: RuleBasedExtractor, text: s
     assert values(extractor, text, expected="state")["state"] == state
 
 
-@pytest.mark.parametrize("text", ["Awesome", "hello", "Banana", "yes"])
+@pytest.mark.parametrize("text", ["Awesome", "hello", "Banana", "yes", "Goods", "Delivery"])
 def test_non_places_are_not_forced_into_a_state(extractor: RuleBasedExtractor, text: str) -> None:
-    assert "state" not in values(extractor, text, expected="state")
+    assert values(extractor, text, expected="state").get("state") is None
+
+
+@pytest.mark.parametrize("text", ["Banana", "Goods", "Delivery", "Machine"])
+def test_ordinary_words_get_no_state_suggestion(extractor: RuleBasedExtractor, text: str) -> None:
+    assert FactName.STATE not in {item.fact for item in extractor.extract(text, expected="state").facts}
 
 
 def test_fuzzy_state_match_needs_the_state_question(extractor: RuleBasedExtractor) -> None:
@@ -266,3 +271,42 @@ def test_destination_with_a_cue_is_still_understood(extractor: RuleBasedExtracto
         extractor, "Assam bhi bhejta hoon", expected="supply_category", known=KnownFacts(state="West Bengal")
     )
     assert found["inter_state_destinations"] == ["Assam"]
+
+
+@pytest.mark.parametrize(
+    ("heard", "state"),
+    [
+        ("Aassam.", "Assam"),
+        ("आसाम", "Assam"),
+        ("वेस्ट बंगाल", "West Bengal"),
+        ("Bihaar", "Bihar"),
+        ("Chattisgad", "Chhattisgarh"),
+        ("Gova", "Goa"),
+        ("Udisa", "Odisha"),
+        ("Arunachal", "Arunachal Pradesh"),
+        ("Dilli", "Delhi"),
+        ("उड़ीसा", "Odisha"),
+        ("মিজোরাম", "Mizoram"),
+        ("తెలంగాణ", "Telangana"),
+        ("Mera business Asam mein hai", "Assam"),
+    ],
+)
+def test_state_answer_is_matched_to_the_closest_state(extractor: RuleBasedExtractor, heard: str, state: str) -> None:
+    facts = {item.fact: item for item in extractor.extract(heard, expected="state").facts}
+    assert facts[FactName.STATE].value == state
+    assert facts[FactName.STATE].closed_set
+
+
+def test_every_state_name_maps_to_itself(extractor: RuleBasedExtractor, rulebook) -> None:
+    for state in rulebook.states.canonical:
+        assert values(extractor, state, expected="state")["state"] == state
+
+
+def test_weak_match_is_offered_as_a_suggestion(extractor: RuleBasedExtractor) -> None:
+    fact = next(item for item in extractor.extract("Awesome", expected="state").facts if item.fact is FactName.STATE)
+    assert fact.value is None and fact.candidates == ("Assam",)
+
+
+@pytest.mark.parametrize("heard", ["Haan", "Nahi", "hello", "Main peetal banata hoon"])
+def test_no_state_is_invented(extractor: RuleBasedExtractor, heard: str) -> None:
+    assert FactName.STATE not in {item.fact for item in extractor.extract(heard, expected="state").facts}

@@ -97,6 +97,7 @@ export const te: Messages = {
     hsnPlaceholder: "HSN కోడ్, ఉదా. 741980",
     textPlaceholder: "మీ సమాధానం రాయండి",
     chooseState: "మీ రాష్ట్రాన్ని ఎంచుకోండి",
+    didYouMean: "మీ ఉద్దేశం ఇదా:",
     suggested: "మీ ఉత్పత్తి ఆధారంగా సూచన",
     rate: "GST రేటు {rate}%",
     fromConversation: "మీరు చెప్పింది",

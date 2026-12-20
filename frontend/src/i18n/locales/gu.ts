@@ -97,6 +97,7 @@ export const gu: Messages = {
     hsnPlaceholder: "HSN કોડ, જેમ કે 741980",
     textPlaceholder: "તમારો જવાબ લખો",
     chooseState: "તમારું રાજ્ય પસંદ કરો",
+    didYouMean: "શું તમારો મતલબ છે:",
     suggested: "તમારા ઉત્પાદન પરથી સૂચન",
     rate: "GST દર {rate}%",
     fromConversation: "તમે કહ્યું",

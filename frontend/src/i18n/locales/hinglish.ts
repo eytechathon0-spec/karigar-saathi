@@ -97,6 +97,7 @@ export const hinglish: Messages = {
     hsnPlaceholder: "HSN code, jaise 741980",
     textPlaceholder: "Apna jawab likhein",
     chooseState: "Apna state chunein",
+    didYouMean: "Kya aapka matlab hai:",
     suggested: "Aapke product ke aadhar par sujhav",
     rate: "GST dar {rate}%",
     fromConversation: "Aapne kaha",

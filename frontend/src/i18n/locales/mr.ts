@@ -97,6 +97,7 @@ export const mr: Messages = {
     hsnPlaceholder: "HSN कोड, उदा. 741980",
     textPlaceholder: "तुमचे उत्तर लिहा",
     chooseState: "तुमचे राज्य निवडा",
+    didYouMean: "तुम्हाला हे म्हणायचे आहे का:",
     suggested: "तुमच्या उत्पादनावरून सुचवलेले",
     rate: "GST दर {rate}%",
     fromConversation: "तुम्ही सांगितले",

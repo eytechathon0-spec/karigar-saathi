@@ -310,7 +310,8 @@ class ConversationService:
         captured: list[CapturedFact] = []
         rejected: list[RejectedFact] = []
         for item in facts:
-            confidence = item.confidence if confidence_ceiling is None else min(item.confidence, confidence_ceiling)
+            uncapped = confidence_ceiling is None or getattr(item, "closed_set", False)
+            confidence = item.confidence if uncapped else min(item.confidence, confidence_ceiling)
             try:
                 record = sheet.observe(
                     item.fact,

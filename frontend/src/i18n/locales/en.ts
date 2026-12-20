@@ -97,6 +97,7 @@ export const en = {
     hsnPlaceholder: "HSN code, e.g. 741980",
     textPlaceholder: "Type your answer",
     chooseState: "Choose your state",
+    didYouMean: "Did you mean:",
     suggested: "Suggested from your product",
     rate: "GST rate {rate}%",
     fromConversation: "You said",

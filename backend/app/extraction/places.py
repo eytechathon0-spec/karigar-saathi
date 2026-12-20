@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from difflib import SequenceMatcher
 
 from app.engine.rulebook import Rulebook
+from app.extraction.phonetic import sound_key, sound_similarity
 from app.extraction.text import WORD_CHARS
 
 HINDI_STATE_NAMES: dict[str, str] = {
@@ -196,9 +196,36 @@ SPOKEN_VARIANTS: dict[str, str] = {
     "uttarpradesh": "Uttar Pradesh",
     "madhyapradesh": "Madhya Pradesh",
     "himachal": "Himachal Pradesh",
+    "arunachal": "Arunachal Pradesh",
+    "andhra": "Andhra Pradesh",
+    "kashmir": "Jammu and Kashmir",
+    "jammu": "Jammu and Kashmir",
+    "dilli": "Delhi",
+    "udisa": "Odisha",
+    "odissa": "Odisha",
+    "pondichery": "Puducherry",
+    "puduchery": "Puducherry",
+    "बंगाल": "West Bengal",
+    "वेस्ट बंगाल": "West Bengal",
+    "आसाम": "Assam",
+    "उड़ीसा": "Odisha",
+    "झारखण्ड": "Jharkhand",
+    "उत्तराखण्ड": "Uttarakhand",
+    "तमिल नाडु": "Tamil Nadu",
+    "अरुणाचल प्रदेश": "Arunachal Pradesh",
+    "मणिपुर": "Manipur",
+    "मेघालय": "Meghalaya",
+    "मिज़ोरम": "Mizoram",
+    "मिजोरम": "Mizoram",
+    "नागालैंड": "Nagaland",
+    "सिक्किम": "Sikkim",
+    "त्रिपुरा": "Tripura",
+    "लद्दाख": "Ladakh",
+    "चंडीगढ़": "Chandigarh",
+    "पुडुचेरी": "Puducherry",
+    "लक्षद्वीप": "Lakshadweep",
 }
-FUZZY_MIN_RATIO = 0.8
-FUZZY_MAX_WORDS = 4
+FUZZY_MAX_WORDS = 6
 
 
 class Gazetteer:
@@ -219,6 +246,11 @@ class Gazetteer:
             entries.setdefault(phrase, _Entry(phrase, state, district, False))
         self._entries = entries
         self._known_states = set(rulebook.states.canonical)
+        self._spoken_names = [
+            (phrase, entry.state)
+            for phrase, entry in entries.items()
+            if entry.district is None and not entry.short and entry.state in self._known_states
+        ]
         alternatives = "|".join(
             re.escape(phrase).replace(r"\ ", r"\s+") for phrase in sorted(entries, key=len, reverse=True)
         )
@@ -236,22 +268,20 @@ class Gazetteer:
             mentions.append(PlaceMention(entry.state, entry.district, match.start(), match.end(), match.group(0)))
         return mentions
 
-    def closest_state(self, text: str) -> tuple[str, float] | None:
-        words = re.findall(rf"[{WORD_CHARS}]+", text.casefold())
+    def rank_states(self, text: str) -> list[tuple[str, float]]:
+        words = re.findall(rf"[{WORD_CHARS}\u0980-\u0D7F]+", text.casefold())
         if not words or len(words) > FUZZY_MAX_WORDS:
-            return None
+            return []
         phrases = {" ".join(words[i:j]) for i in range(len(words)) for j in range(i + 1, min(len(words), i + 3) + 1)}
-        best: tuple[str, float] | None = None
+        best: dict[str, float] = {}
         for phrase in phrases:
-            if len(phrase.replace(" ", "")) < 4:
+            if len(sound_key(phrase)) < 3:
                 continue
-            for key, entry in self._entries.items():
-                if entry.short or entry.district is not None or entry.state not in self._known_states:
-                    continue
-                ratio = SequenceMatcher(None, phrase, key).ratio()
-                if ratio >= FUZZY_MIN_RATIO and (best is None or ratio > best[1]):
-                    best = (entry.state, round(ratio, 3))
-        return best
+            for key, entry in self._spoken_names:
+                score = sound_similarity(phrase, key)
+                if score > best.get(entry, 0.0):
+                    best[entry] = score
+        return sorted(best.items(), key=lambda item: item[1], reverse=True)
 
     @staticmethod
     def _short_alias_confirmed(text: str, end: int, phrase: str, original: str) -> bool:

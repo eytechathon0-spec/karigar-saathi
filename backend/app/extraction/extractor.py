@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import Any
 
@@ -27,7 +27,14 @@ KEYWORD_CONFIDENCE = 0.9
 ANSWER_CONFIDENCE = 0.95
 INFERRED_CONFIDENCE = 0.75
 GUESS_CONFIDENCE = 0.5
-FUZZY_PLACE_CONFIDENCE = 0.7
+CLOSED_SET_ACCEPT = 0.82
+CLOSED_SET_SUGGEST = 0.72
+CLOSED_SET_MARGIN = 0.08
+CLOSED_SET_SHORT_WORDS = 3
+FUZZY_ANSWER_WORDS = 6
+CLOSED_SET_LONG_ACCEPT = 0.9
+CLOSED_SET_CONFIDENCE = 0.85
+SUGGESTION_CONFIDENCE = 0.4
 PLACE_FACTS = frozenset(
     {FactName.STATE, FactName.DISTRICT, FactName.INTER_STATE_DESTINATIONS, FactName.INTER_STATE_SALES}
 )
@@ -66,6 +73,7 @@ class ExtractedFact:
     declared_unknown: bool = False
     candidates: tuple[Any, ...] = ()
     evidence: str = ""
+    closed_set: bool = False
     method: str = "rules"
 
 
@@ -142,6 +150,13 @@ class RuleBasedExtractor:
             contextual = self._contextual(expected, normalized, original)
             if contextual is not None:
                 found[expected] = contextual
+        if (
+            expected in (FactName.STATE, FactName.INTER_STATE_DESTINATIONS)
+            and expected in found
+            and found[expected].value is not None
+            and len(tokens(normalized)) <= FUZZY_ANSWER_WORDS
+        ):
+            found[expected] = replace(found[expected], closed_set=True)
         return ExtractionResult(tuple(found.values()))
 
     def _scan_clause(
@@ -454,6 +469,38 @@ class RuleBasedExtractor:
             if 2 <= len(digits) <= 8:
                 found[FactName.HSN_CODE] = ExtractedFact(FactName.HSN_CODE, digits, ANSWER_CONFIDENCE)
 
+    def _closest_place(self, expected: FactName, original: str, normalized: str) -> ExtractedFact | None:
+        if contains(lx.YES, normalized) or contains(lx.NO, normalized):
+            return None
+        ranked = self.gazetteer.rank_states(original)
+        if not ranked or ranked[0][1] < CLOSED_SET_SUGGEST:
+            return None
+        best, score = ranked[0]
+        runner_up = ranked[1] if len(ranked) > 1 else None
+        clear = runner_up is None or score - runner_up[1] >= CLOSED_SET_MARGIN
+        if len(tokens(normalized)) > CLOSED_SET_SHORT_WORDS:
+            if score >= CLOSED_SET_LONG_ACCEPT and clear:
+                return ExtractedFact(
+                    expected,
+                    _wrap_place(expected, best),
+                    CLOSED_SET_CONFIDENCE,
+                    evidence=original.strip(),
+                    closed_set=True,
+                )
+            return None
+        if score >= CLOSED_SET_ACCEPT and clear:
+            return ExtractedFact(
+                expected, _wrap_place(expected, best), CLOSED_SET_CONFIDENCE, evidence=original.strip(), closed_set=True
+            )
+        options = [best] + ([runner_up[0]] if runner_up and runner_up[1] >= CLOSED_SET_SUGGEST else [])
+        return ExtractedFact(
+            expected,
+            None,
+            SUGGESTION_CONFIDENCE,
+            candidates=tuple(_wrap_place(expected, state) for state in options),
+            evidence=original.strip(),
+        )
+
     def _contextual(self, expected: FactName, normalized: str, original: str) -> ExtractedFact | None:
         if contains(lx.UNKNOWN, normalized):
             return ExtractedFact(expected, declared_unknown=True, confidence=1.0)
@@ -488,12 +535,8 @@ class RuleBasedExtractor:
             if digits.isdigit() and 2 <= len(digits) <= 8:
                 return ExtractedFact(expected, digits, ANSWER_CONFIDENCE)
             return None
-        if expected in (FactName.STATE, FactName.INTER_STATE_DESTINATIONS) and short:
-            match = self.gazetteer.closest_state(normalized)
-            if match is not None:
-                value = match[0] if expected is FactName.STATE else [match[0]]
-                return ExtractedFact(expected, value, FUZZY_PLACE_CONFIDENCE, evidence=original.strip())
-            return None
+        if expected in (FactName.STATE, FactName.INTER_STATE_DESTINATIONS):
+            return self._closest_place(expected, original, normalized)
         if spec.kind is FactKind.TEXT and expected is not FactName.STATE:
             cleaned = " ".join(original.split()).strip(" .,!?")
             if 2 <= len(cleaned) <= 80 and any(ch.isalpha() for ch in cleaned):
@@ -506,6 +549,10 @@ def _only_places(signals: _Signals, normalized: str) -> bool:
         return False
     covered = sum(len(tokens(place.mention.text.casefold())) for place in signals.places)
     return len(tokens(normalized)) - covered <= 1
+
+
+def _wrap_place(expected: FactName, state: str) -> Any:
+    return state if expected is FactName.STATE else [state]
 
 
 def _possession(segment: str, matches: list[Match]) -> bool | None:

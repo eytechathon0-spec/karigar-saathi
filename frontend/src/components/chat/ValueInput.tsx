@@ -204,7 +204,25 @@ export function ValueInput({
   }
 
   if (fact === "state") {
+    const suggested = candidates.filter((candidate): candidate is string => typeof candidate === "string");
     return (
+      <div className="flex flex-col gap-2">
+        {suggested.length ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-semibold text-ink-800">{t.chat.didYouMean}</span>
+            {suggested.map((state) => (
+              <button
+                key={state}
+                type="button"
+                className={primaryChip}
+                disabled={disabled}
+                onClick={() => onSubmit(state)}
+              >
+                {state}
+              </button>
+            ))}
+          </div>
+        ) : null}
       <form
         className="flex flex-wrap items-center gap-2"
         onSubmit={(event) => {
@@ -234,6 +252,7 @@ export function ValueInput({
         </button>
         {unknownButton}
       </form>
+      </div>
     );
   }
 

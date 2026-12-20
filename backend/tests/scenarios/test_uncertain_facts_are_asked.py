@@ -88,3 +88,23 @@ def test_job_work_rate_is_flagged_for_a_ca_when_registering(rulebook) -> None:
     decision = _decide(rulebook, state="Haryana", supply_category="job_work", annual_turnover=3_400_000)
     assert decision.registration.ca_verification_required
     assert "rate" in decision.registration.explanation
+
+
+@pytest.mark.parametrize(("heard", "state"), [("Aassam.", "Assam"), ("वेस्ट बंगाल", "West Bengal"), ("Udisa", "Odisha")])
+def test_state_heard_with_low_whisper_confidence_is_accepted(rulebook, heard: str, state: str) -> None:
+    service = ConversationService(rulebook, SessionStore(ttl=timedelta(hours=1), max_sessions=5), today=lambda: TODAY)
+    session = service.start()
+    meta = SpeechMeta(provider="groq", model="whisper", confidence=0.56, latency_ms=1, duration_seconds=1.0)
+    result = service.send_message(session.id, heard, InputMode.SPOKEN, meta)
+    fact = next(item for item in result.session.facts if item.name is FactName.STATE)
+    assert fact.value == state and fact.status.value == "confirmed"
+    assert result.session.question.fact is not FactName.STATE
+
+
+def test_unclear_state_offers_one_tap_suggestion(rulebook) -> None:
+    service = ConversationService(rulebook, SessionStore(ttl=timedelta(hours=1), max_sessions=5), today=lambda: TODAY)
+    session = service.start()
+    meta = SpeechMeta(provider="groq", model="whisper", confidence=0.56, latency_ms=1, duration_seconds=1.0)
+    result = service.send_message(session.id, "Awesome", InputMode.SPOKEN, meta)
+    assert result.session.question.fact is FactName.STATE
+    assert result.session.question.candidates == ["Assam"]

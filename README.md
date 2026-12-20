@@ -314,8 +314,11 @@ Recording is built for short answers such as a State name. The microphone stays 
 after each answer so the first syllable is not lost, recording continues for a moment after you tap
 stop, and it ends by itself about a second after you stop speaking. Whisper is given a hint that
 matches the question being asked: State names for the State question, amounts for turnover, yes and
-no for yes-or-no questions. A misheard State name such as "Asam" or "West Bangal" is matched to the
-nearest State only when the State question is being answered, and shown so it can be corrected.
+no for yes-or-no questions. When the State question is being answered, the answer is matched against the fixed list of 36
+States and Union Territories by sound, not spelling, in Latin, Devanagari, Bengali, Gujarati, Tamil
+and Telugu script: "Aassam", "आसाम", "Bihaar", "Udisa" and "वेस्ट बंगाल" all land on the right State
+even when Whisper is unsure of a one-word clip. A close call is offered as a one-tap suggestion
+("Did you mean: Assam"), and words such as "haan", "nahi" or "goods" are never turned into a State.
 
 The microphone button records audio in the browser and sends it to the backend, which transcribes it
 with **Whisper large-v3 on Groq**. To turn it on:
