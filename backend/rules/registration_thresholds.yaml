@@ -1,0 +1,437 @@
+version: "2026.12.20"
+last_reviewed: 2026-12-20
+description: >-
+  Registration thresholds by state and supply category, and the core pathway rules for
+  goods sellers, service providers, job workers and mixed suppliers.
+
+sources:
+  flyer: &src_flyer
+    document_title: "Registration under GST Law (GST Council flyer)"
+    notification: "Sections 22 and 24, CGST Act, 2017"
+    clause: "Section 22(1)"
+    page: null
+    effective_date: 2017-07-01
+    source_url: "https://www.gstcouncil.gov.in/sites/default/files/e-version-gst-flyers/Registration_under_GST_Law_new.pdf"
+    source_kind: official
+  n10_2019: &src_n10_2019
+    document_title: "PIB release on higher exemption threshold for suppliers of goods"
+    notification: "Notification 10/2019-Central Tax"
+    clause: "Para 1, conditions for persons engaged exclusively in supply of goods"
+    page: null
+    effective_date: 2019-04-01
+    source_url: "https://pib.gov.in/PressReleasePage.aspx?PRID=1567975"
+    source_kind: official
+  services_threshold: &src_services
+    document_title: "Registration requirement for handicraft suppliers under GST"
+    notification: "Section 22(1) read with Notification 10/2017-Integrated Tax"
+    clause: "Threshold for inter-State and intra-State supply of services"
+    page: null
+    effective_date: 2017-10-13
+    source_url: "https://taxguru.in/goods-and-service-tax/registration-requirement-handicraft-supplier-under-gst.html"
+    source_kind: secondary
+  state_options: &src_state_options
+    document_title: "GST registration limits: states that opted for the higher goods threshold"
+    notification: "Notification 10/2019-Central Tax (state options)"
+    clause: "State-wise threshold options"
+    page: null
+    effective_date: 2019-04-01
+    source_url: "https://razorpay.com/learn/gst-registration-limits/"
+    source_kind: secondary
+
+states:
+  canonical:
+    - Andhra Pradesh
+    - Arunachal Pradesh
+    - Assam
+    - Bihar
+    - Chhattisgarh
+    - Goa
+    - Gujarat
+    - Haryana
+    - Himachal Pradesh
+    - Jharkhand
+    - Karnataka
+    - Kerala
+    - Madhya Pradesh
+    - Maharashtra
+    - Manipur
+    - Meghalaya
+    - Mizoram
+    - Nagaland
+    - Odisha
+    - Punjab
+    - Rajasthan
+    - Sikkim
+    - Tamil Nadu
+    - Telangana
+    - Tripura
+    - Uttar Pradesh
+    - Uttarakhand
+    - West Bengal
+    - Andaman and Nicobar Islands
+    - Chandigarh
+    - Dadra and Nagar Haveli and Daman and Diu
+    - Delhi
+    - Jammu and Kashmir
+    - Ladakh
+    - Lakshadweep
+    - Puducherry
+  aliases:
+    up: Uttar Pradesh
+    u.p.: Uttar Pradesh
+    u p: Uttar Pradesh
+    uttar pradesh: Uttar Pradesh
+    mp: Madhya Pradesh
+    m.p.: Madhya Pradesh
+    nct of delhi: Delhi
+    new delhi: Delhi
+    j&k: Jammu and Kashmir
+    orissa: Odisha
+    pondicherry: Puducherry
+    uttaranchal: Uttarakhand
+    tn: Tamil Nadu
+    wb: West Bengal
+    hp: Himachal Pradesh
+
+thresholds:
+  goods_exclusive:
+    description: "Aggregate turnover limit for persons engaged exclusively in intra-State supply of goods"
+    default: 4000000
+    overrides:
+      Arunachal Pradesh: 2000000
+      Manipur: 2000000
+      Meghalaya: 2000000
+      Mizoram: 2000000
+      Nagaland: 2000000
+      Puducherry: 2000000
+      Sikkim: 2000000
+      Telangana: 2000000
+      Tripura: 2000000
+      Uttarakhand: 2000000
+    citation:
+      <<: *src_state_options
+  services:
+    description: "Aggregate turnover limit for suppliers of services"
+    default: 2000000
+    overrides:
+      Manipur: 1000000
+      Mizoram: 1000000
+      Nagaland: 1000000
+      Tripura: 1000000
+    citation:
+      <<: *src_services
+  general_section_22:
+    description: "Section 22(1) limit for suppliers not covered by the higher goods threshold"
+    default: 2000000
+    overrides:
+      Manipur: 1000000
+      Mizoram: 1000000
+      Nagaland: 1000000
+      Tripura: 1000000
+    citation:
+      <<: *src_flyer
+  handicraft_inter_state:
+    description: "Aggregate value limit for persons making inter-State supplies of notified handicraft goods"
+    default: 2000000
+    overrides:
+      Manipur: 1000000
+      Mizoram: 1000000
+      Nagaland: 1000000
+      Tripura: 1000000
+    citation:
+      document_title: "Notification 3/2018-Integrated Tax (exemption for inter-State supply of handicraft goods)"
+      notification: "Notification 3/2018-Integrated Tax"
+      clause: "Proviso: aggregate value computed on all-India basis not exceeding the Section 22(1) limit"
+      page: null
+      effective_date: 2018-10-22
+      source_url: "https://navimumbai.icai.org/detail/31990.aspx"
+      source_kind: official
+  composition_goods:
+    description: "Preceding-year aggregate turnover limit for the composition scheme under Section 10(1)"
+    default: 15000000
+    overrides:
+      Arunachal Pradesh: 7500000
+      Manipur: 7500000
+      Meghalaya: 7500000
+      Mizoram: 7500000
+      Nagaland: 7500000
+      Sikkim: 7500000
+      Tripura: 7500000
+      Uttarakhand: 7500000
+    citation:
+      document_title: "Composition scheme under GST: turnover limit and exclusions"
+      notification: "Section 10(1), CGST Act read with Notification 14/2019-Central Tax"
+      clause: "Section 10(1) turnover limit"
+      page: null
+      effective_date: 2019-04-01
+      source_url: "https://www.taxmann.com/post/blog/composition-scheme-under-gst"
+      source_kind: secondary
+
+parameters:
+  rule_14a_monthly_b2b_tax_limit: 250000
+  max_gst_rate_for_bounds: 0.40
+
+rules:
+  - id: REG-001
+    name: State or Union territory not recognised
+    kind: pathway
+    target: GST_REGISTRATION
+    priority: 1
+    conditions:
+      all:
+        - {derived: state_recognized, eq: false}
+    threshold: null
+    exclusions: []
+    outcome:
+      pathway: HUMAN_REVIEW
+      verdict: UNRESOLVED
+      unresolved_case: UNR-006
+      explanation: >-
+        The business location could not be matched to an Indian State or Union territory, so no
+        registration threshold can be applied.
+    citation:
+      <<: *src_flyer
+    effective_from: 2017-07-01
+    effective_to: null
+    status: established
+    ca_verification_required: true
+
+  - id: REG-010
+    name: Intra-State goods seller above the goods threshold
+    kind: pathway
+    target: GST_REGISTRATION
+    priority: 80
+    conditions:
+      all:
+        - {fact: supply_category, eq: goods}
+        - {fact: inter_state_sales, eq: false}
+        - {fact: ecommerce_sales, eq: false}
+        - {fact: annual_turnover, gt: {threshold: goods_exclusive}}
+    threshold: goods_exclusive
+    exclusions: []
+    outcome:
+      pathway: REGULAR_REGISTRATION
+      verdict: APPLICABLE
+      explanation: >-
+        The business sells only goods and only within {state}. Registration is required because
+        the declared aggregate turnover of {annual_turnover} exceeds the {threshold_goods_exclusive}
+        limit that applies in {state}.
+    citation:
+      <<: *src_n10_2019
+    effective_from: 2019-04-01
+    effective_to: null
+    status: established
+    ca_verification_required: false
+
+  - id: REG-011
+    name: Intra-State goods seller within the goods threshold
+    kind: pathway
+    target: GST_REGISTRATION
+    priority: 81
+    conditions:
+      all:
+        - {fact: supply_category, eq: goods}
+        - {fact: inter_state_sales, eq: false}
+        - {fact: ecommerce_sales, eq: false}
+        - {fact: annual_turnover, lte: {threshold: goods_exclusive}}
+    threshold: goods_exclusive
+    exclusions: []
+    outcome:
+      pathway: NOT_REQUIRED
+      verdict: NOT_APPLICABLE
+      explanation: >-
+        The business sells only goods, only within {state}, and the declared aggregate turnover of
+        {annual_turnover} is within the {threshold_goods_exclusive} limit, so registration is not
+        required under the evaluated conditions. Registration becomes mandatory once turnover
+        crosses the limit, and voluntary registration remains possible.
+    citation:
+      <<: *src_n10_2019
+    effective_from: 2019-04-01
+    effective_to: null
+    status: established
+    ca_verification_required: false
+
+  - id: REG-020
+    name: Compulsory registration for inter-State supply of goods
+    kind: pathway
+    target: GST_REGISTRATION
+    priority: 50
+    conditions:
+      all:
+        - {fact: supply_category, eq: goods}
+        - {fact: inter_state_sales, eq: true}
+        - any:
+            - {derived: on_handicraft_list, eq: false}
+            - {derived: handmade_classification, eq: machine}
+    threshold: null
+    exclusions: []
+    outcome:
+      pathway: REGULAR_REGISTRATION
+      verdict: APPLICABLE
+      explanation: >-
+        The business supplies goods to buyers in other States and the goods do not qualify as
+        notified handicraft goods made predominantly by hand. Registration is compulsory for
+        inter-State taxable supply of goods, whatever the turnover.
+    citation:
+      <<: *src_flyer
+      clause: "Section 24(i): persons making any inter-State taxable supply"
+    effective_from: 2017-07-01
+    effective_to: null
+    status: established
+    ca_verification_required: false
+
+  - id: REG-030
+    name: Service provider above the services threshold
+    kind: pathway
+    target: GST_REGISTRATION
+    priority: 90
+    conditions:
+      all:
+        - {fact: supply_category, eq: services}
+        - {fact: annual_turnover, gt: {threshold: services}}
+    threshold: services
+    exclusions: []
+    outcome:
+      pathway: REGULAR_REGISTRATION
+      verdict: APPLICABLE
+      explanation: >-
+        The business supplies services. Registration is required because the declared aggregate
+        turnover of {annual_turnover} exceeds the {threshold_services} services limit in {state}.
+    citation:
+      <<: *src_services
+    effective_from: 2017-07-01
+    effective_to: null
+    status: secondary_source
+    ca_verification_required: false
+
+  - id: REG-031
+    name: Service provider within the services threshold
+    kind: pathway
+    target: GST_REGISTRATION
+    priority: 91
+    conditions:
+      all:
+        - {fact: supply_category, eq: services}
+        - {fact: annual_turnover, lte: {threshold: services}}
+    threshold: services
+    exclusions: []
+    outcome:
+      pathway: NOT_REQUIRED
+      verdict: NOT_APPLICABLE
+      explanation: >-
+        The business supplies services and the declared aggregate turnover of {annual_turnover} is
+        within the {threshold_services} services limit in {state}, so registration is not required
+        under the evaluated conditions.
+    citation:
+      <<: *src_services
+    effective_from: 2017-10-13
+    effective_to: null
+    status: secondary_source
+    ca_verification_required: false
+
+  - id: REG-040
+    name: Mixed goods and services supplier within the State above the Section 22 limit
+    kind: pathway
+    target: GST_REGISTRATION
+    priority: 95
+    conditions:
+      all:
+        - {fact: supply_category, eq: mixed}
+        - {fact: inter_state_sales, eq: false}
+        - {fact: annual_turnover, gt: {threshold: general_section_22}}
+    threshold: general_section_22
+    exclusions: []
+    outcome:
+      pathway: REGULAR_REGISTRATION
+      verdict: APPLICABLE
+      explanation: >-
+        The business supplies both goods and services, so the higher limit for exclusive suppliers
+        of goods does not apply. Registration is required because the declared aggregate turnover
+        of {annual_turnover} exceeds the {threshold_general_section_22} limit in {state}.
+    citation:
+      <<: *src_n10_2019
+      clause: "Condition: person engaged exclusively in supply of goods"
+    effective_from: 2019-04-01
+    effective_to: null
+    status: established
+    ca_verification_required: false
+
+  - id: REG-041
+    name: Mixed goods and services supplier within the State within the Section 22 limit
+    kind: pathway
+    target: GST_REGISTRATION
+    priority: 96
+    conditions:
+      all:
+        - {fact: supply_category, eq: mixed}
+        - {fact: inter_state_sales, eq: false}
+        - {fact: annual_turnover, lte: {threshold: general_section_22}}
+    threshold: general_section_22
+    exclusions: []
+    outcome:
+      pathway: NOT_REQUIRED
+      verdict: NOT_APPLICABLE
+      explanation: >-
+        The business supplies both goods and services within {state} and the declared aggregate
+        turnover of {annual_turnover} is within the {threshold_general_section_22} limit, so
+        registration is not required under the evaluated conditions.
+    citation:
+      <<: *src_flyer
+    effective_from: 2017-07-01
+    effective_to: null
+    status: established
+    ca_verification_required: false
+
+  - id: REG-050
+    name: Job work within the State below the lower of the possible thresholds
+    kind: pathway
+    target: GST_REGISTRATION
+    priority: 60
+    conditions:
+      all:
+        - {fact: supply_category, eq: job_work}
+        - {fact: inter_state_sales, eq: false}
+        - {fact: annual_turnover, lte: {threshold: services}}
+    threshold: services
+    exclusions: []
+    outcome:
+      pathway: NOT_REQUIRED
+      verdict: NOT_APPLICABLE
+      explanation: >-
+        The declared aggregate turnover of {annual_turnover} is within the {threshold_services}
+        services limit, which is the lower of the limits that could apply to job work in {state}.
+        Registration is not required under either reading. The applicable tax rate for the job
+        work remains to be confirmed by a CA.
+    citation:
+      <<: *src_services
+    effective_from: 2017-10-13
+    effective_to: null
+    status: secondary_source
+    ca_verification_required: true
+
+  - id: REG-051
+    name: Job work above the higher of the possible thresholds
+    kind: pathway
+    target: GST_REGISTRATION
+    priority: 61
+    conditions:
+      all:
+        - {fact: supply_category, eq: job_work}
+        - {fact: inter_state_sales, eq: false}
+        - {fact: annual_turnover, gt: {threshold: goods_exclusive}}
+    threshold: goods_exclusive
+    exclusions: []
+    outcome:
+      pathway: REGULAR_REGISTRATION
+      verdict: APPLICABLE
+      explanation: >-
+        The declared aggregate turnover of {annual_turnover} exceeds {threshold_goods_exclusive},
+        the higher of the limits that could apply to job work in {state}, so registration is
+        required under either reading. The applicable tax rate for the job work remains to be
+        confirmed by a CA.
+    citation:
+      <<: *src_n10_2019
+    effective_from: 2019-04-01
+    effective_to: null
+    status: established
+    ca_verification_required: true

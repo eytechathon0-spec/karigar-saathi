@@ -1,0 +1,170 @@
+version: "2026.12.20"
+last_reviewed: 2026-12-20
+description: >-
+  Composition scheme eligibility under Section 10(1), evaluated only when regular registration is
+  required. Any violated mandatory condition returns NOT_APPLICABLE with its reason.
+
+sources:
+  s10: &src_s10
+    document_title: "Composition scheme under GST: turnover limit, rates and who cannot opt"
+    notification: "Section 10, CGST Act, 2017 read with Notification 14/2019-Central Tax"
+    clause: "Section 10(1)"
+    page: null
+    effective_date: 2019-04-01
+    source_url: "https://www.taxmann.com/post/blog/composition-scheme-under-gst"
+    source_kind: secondary
+
+options:
+  - id: COMPOSITION
+    title: "Composition scheme"
+    applies_to: [REGULAR_REGISTRATION]
+
+rules:
+  - id: COMP-001
+    name: Inter-State outward supply of goods bars composition
+    kind: option
+    target: COMPOSITION
+    priority: 10
+    conditions:
+      all:
+        - {fact: inter_state_sales, eq: true}
+    threshold: null
+    exclusions: []
+    outcome:
+      verdict: NOT_APPLICABLE
+      explanation: >-
+        A composition taxpayer cannot make inter-State outward supplies. Because the business
+        sells to buyers in other States, the composition scheme is not available.
+    citation:
+      <<: *src_s10
+      clause: "Section 10(2)(c): not engaged in making any inter-State outward supplies of goods"
+    effective_from: 2017-07-01
+    effective_to: null
+    status: secondary_source
+    ca_verification_required: false
+
+  - id: COMP-002
+    name: Turnover above the composition limit
+    kind: option
+    target: COMPOSITION
+    priority: 11
+    conditions:
+      all:
+        - {fact: annual_turnover, gt: {threshold: composition_goods}}
+    threshold: composition_goods
+    exclusions: []
+    outcome:
+      verdict: NOT_APPLICABLE
+      explanation: >-
+        The composition scheme is limited to aggregate turnover of {threshold_composition_goods}
+        in the preceding financial year in {state}. The declared turnover of {annual_turnover} is
+        above that limit.
+    citation:
+      <<: *src_s10
+    effective_from: 2019-04-01
+    effective_to: null
+    status: secondary_source
+    ca_verification_required: false
+
+  - id: COMP-003
+    name: Manufacturer of notified goods
+    kind: option
+    target: COMPOSITION
+    priority: 12
+    conditions:
+      all:
+        - {derived: composition_excluded_goods, eq: true}
+    threshold: null
+    exclusions: []
+    outcome:
+      verdict: NOT_APPLICABLE
+      explanation: "Manufacturers of goods notified under Section 10(2)(e) cannot opt for composition."
+    citation:
+      <<: *src_s10
+      clause: "Section 10(2)(e): manufacturers of notified goods"
+    effective_from: 2017-07-01
+    effective_to: null
+    status: secondary_source
+    ca_verification_required: false
+
+  - id: COMP-004
+    name: Service providers and job workers
+    kind: option
+    target: COMPOSITION
+    priority: 13
+    conditions:
+      all:
+        - {fact: supply_category, in: [services, job_work]}
+    threshold: null
+    exclusions: []
+    outcome:
+      verdict: CONDITIONAL
+      explanation: >-
+        Section 10(1) composition is for suppliers of goods and restaurants. A separate scheme
+        under Section 10(2A) may be available to service providers with turnover up to
+        ₹50 lakh. Confirm eligibility with a CA.
+    citation:
+      <<: *src_s10
+      clause: "Section 10(2A): composition for suppliers of services"
+    effective_from: 2019-04-01
+    effective_to: null
+    status: secondary_source
+    ca_verification_required: true
+
+  - id: COMP-005
+    name: Mixed supplier of goods and services
+    kind: option
+    target: COMPOSITION
+    priority: 14
+    conditions:
+      all:
+        - {fact: supply_category, eq: mixed}
+        - {fact: inter_state_sales, eq: false}
+        - {fact: annual_turnover, lte: {threshold: composition_goods}}
+        - {derived: composition_excluded_goods, eq: false}
+    threshold: composition_goods
+    exclusions: []
+    outcome:
+      verdict: CONDITIONAL
+      conditions_to_meet:
+        - "Services other than restaurant services must stay within 10% of turnover in the State or ₹5 lakh, whichever is higher."
+      explanation: >-
+        A composition dealer in goods may also supply a limited value of services. Eligibility
+        depends on the value of services supplied.
+    citation:
+      <<: *src_s10
+      clause: "Second proviso to Section 10(1): limited supply of services"
+    effective_from: 2019-04-01
+    effective_to: null
+    status: secondary_source
+    ca_verification_required: true
+
+  - id: COMP-010
+    name: Eligible goods supplier
+    kind: option
+    target: COMPOSITION
+    priority: 20
+    conditions:
+      all:
+        - {fact: supply_category, eq: goods}
+        - {fact: inter_state_sales, eq: false}
+        - {fact: annual_turnover, lte: {threshold: composition_goods}}
+        - {derived: composition_excluded_goods, eq: false}
+    threshold: composition_goods
+    exclusions: []
+    outcome:
+      verdict: APPLICABLE
+      conditions_to_meet:
+        - "Sell only within {state}; selling through a marketplace within the State is allowed."
+        - "Issue a bill of supply, not a tax invoice, and do not collect tax from buyers."
+        - "Input tax credit is not available."
+      explanation: >-
+        The business supplies goods only within {state} and the declared turnover of
+        {annual_turnover} is within the {threshold_composition_goods} limit, so it may opt for the
+        composition scheme.
+    citation:
+      <<: *src_s10
+    effective_from: 2019-04-01
+    effective_to: null
+    status: secondary_source
+    ca_verification_required: false

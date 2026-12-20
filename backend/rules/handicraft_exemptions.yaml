@@ -1,0 +1,137 @@
+version: "2026.12.20"
+last_reviewed: 2026-12-20
+description: >-
+  Exemption from registration for persons making inter-State taxable supplies of notified
+  handicraft goods, with its PAN and e-way bill conditions.
+
+sources:
+  n3_2018: &src_n3_2018
+    document_title: "Notification 3/2018-Integrated Tax"
+    notification: "Notification 3/2018-Integrated Tax"
+    clause: "Para 1 read with proviso on aggregate value"
+    page: null
+    effective_date: 2018-10-22
+    source_url: "https://navimumbai.icai.org/detail/31990.aspx"
+    source_kind: official
+  n56_2018: &src_n56_2018
+    document_title: "Notification 56/2018-Central Tax"
+    notification: "Notification 56/2018-Central Tax"
+    clause: "Para 1(i): persons making inter-State taxable supplies of handicraft goods"
+    page: null
+    effective_date: 2018-10-23
+    source_url: "https://gstcouncil.gov.in/sites/default/files/2024-05/notfctn-56-central-tax-english-2018.pdf"
+    source_kind: official
+
+requirements:
+  - id: PAN_HOLDING
+    title: "Permanent Account Number (PAN)"
+    applies_to: [HANDICRAFT_EXEMPTION]
+    fallback_explanation: "The exemption is available only to a person who holds a PAN."
+  - id: EWAY_BILL
+    title: "E-way bill for inter-State movement"
+    applies_to: [HANDICRAFT_EXEMPTION]
+    fallback_explanation: "An e-way bill must be generated under Rule 138 for inter-State movement of the goods."
+
+rules:
+  - id: HC-010
+    name: Inter-State handicraft seller above the handicraft limit
+    kind: pathway
+    target: GST_REGISTRATION
+    priority: 40
+    conditions:
+      all:
+        - {fact: supply_category, eq: goods}
+        - {fact: inter_state_sales, eq: true}
+        - {derived: on_handicraft_list, eq: true}
+        - {derived: handmade_classification, eq: handmade}
+        - {fact: annual_turnover, gt: {threshold: handicraft_inter_state}}
+    threshold: handicraft_inter_state
+    exclusions: []
+    outcome:
+      pathway: REGULAR_REGISTRATION
+      verdict: APPLICABLE
+      explanation: >-
+        The goods are notified handicrafts made predominantly by hand and are supplied to other
+        States. The handicraft exemption ends at {threshold_handicraft_inter_state}, not at the
+        {threshold_goods_exclusive} limit for intra-State sellers. The declared aggregate turnover
+        of {annual_turnover} is above that limit, so registration is required.
+    citation:
+      <<: *src_n3_2018
+    effective_from: 2018-10-22
+    effective_to: null
+    status: established
+    ca_verification_required: false
+
+  - id: HC-020
+    name: Inter-State handicraft seller within the handicraft limit
+    kind: pathway
+    target: GST_REGISTRATION
+    priority: 41
+    conditions:
+      all:
+        - {fact: supply_category, eq: goods}
+        - {fact: inter_state_sales, eq: true}
+        - {fact: ecommerce_sales, eq: false}
+        - {derived: on_handicraft_list, eq: true}
+        - {derived: handmade_classification, eq: handmade}
+        - {fact: annual_turnover, lte: {threshold: handicraft_inter_state}}
+    threshold: handicraft_inter_state
+    exclusions: []
+    outcome:
+      pathway: HANDICRAFT_EXEMPTION
+      verdict: CONDITIONAL
+      conditions_to_meet:
+        - "Hold a Permanent Account Number (PAN)."
+        - "Generate an e-way bill for inter-State movement of the goods."
+        - "Keep the all-India aggregate value within {threshold_handicraft_inter_state}."
+      explanation: >-
+        The goods are notified handicrafts made predominantly by hand and the declared aggregate
+        turnover of {annual_turnover} is within the {threshold_handicraft_inter_state} handicraft
+        limit, so registration is not required, subject to holding a PAN and generating e-way
+        bills.
+    citation:
+      <<: *src_n56_2018
+    effective_from: 2018-10-23
+    effective_to: null
+    status: established
+    ca_verification_required: false
+
+  - id: HC-R01
+    name: PAN condition for the handicraft exemption
+    kind: requirement
+    target: PAN_HOLDING
+    priority: 10
+    conditions: {all: []}
+    threshold: null
+    exclusions: []
+    outcome:
+      verdict: APPLICABLE
+      explanation: "A person using the handicraft exemption must obtain a Permanent Account Number."
+    citation:
+      <<: *src_n3_2018
+      clause: "Para 2: persons shall be required to obtain a Permanent Account Number"
+    effective_from: 2018-10-22
+    effective_to: null
+    status: established
+    ca_verification_required: false
+
+  - id: HC-R02
+    name: E-way bill condition for the handicraft exemption
+    kind: requirement
+    target: EWAY_BILL
+    priority: 10
+    conditions: {all: []}
+    threshold: null
+    exclusions: []
+    outcome:
+      verdict: APPLICABLE
+      explanation: >-
+        A person using the handicraft exemption must generate an e-way bill under Rule 138 of the
+        CGST Rules for inter-State movement of the goods.
+    citation:
+      <<: *src_n3_2018
+      clause: "Para 2: generate an e-way bill in accordance with rule 138"
+    effective_from: 2018-10-22
+    effective_to: null
+    status: established
+    ca_verification_required: false

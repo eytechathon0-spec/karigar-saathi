@@ -1,0 +1,201 @@
+version: "2026.12.20"
+last_reviewed: 2026-12-20
+description: >-
+  Identity requirements for a regular REG-01 application: PAN, and Aadhaar authentication by OTP
+  or biometric verification at a GST Suvidha Kendra under amended Rule 8.
+
+sources:
+  rule8: &src_rule8
+    document_title: "GSTN advisory: GST registration process under Rule 8 of the CGST Rules"
+    notification: "Rule 8, CGST Rules, 2017"
+    clause: "Rule 8(4A): Aadhaar authentication or photo capture and document verification"
+    page: null
+    effective_date: 2025-02-12
+    source_url: "https://www.mahagst.gov.in/public/uploads/gstnadvisory/1760597425_330%20Advisory%20for%20GST%20Registration%20Process%20(Rule%208%20of%20CGST%20Rules,%202017).pdf"
+    source_kind: official
+  up_biometric: &src_up_biometric
+    document_title: "GSTN advisory: biometric-based Aadhaar authentication for applicants of Uttar Pradesh"
+    notification: "Rule 8, CGST Rules, 2017"
+    clause: "Risk-based selection for biometric authentication at a GST Suvidha Kendra"
+    page: null
+    effective_date: 2025-03-16
+    source_url: "https://www.mahagst.gov.in/public/uploads/gstnadvisory/1760596918_335%20Advisory%20for%20Biometric%20-Based%20Aadhaar%20Authentication%20and%20Document%20Verification%20for%20GST%20Registration%20Applications%20of%20Uttar%20Pradesh.pdf"
+    source_kind: official
+
+requirements:
+  - id: PAN_FOR_REGISTRATION
+    title: "PAN of the proprietor"
+    applies_to: [REGULAR_REGISTRATION]
+    fallback_explanation: "Part A of FORM GST REG-01 is validated against the applicant's PAN."
+  - id: AADHAAR_AUTHENTICATION
+    title: "Aadhaar authentication"
+    applies_to: [REGULAR_REGISTRATION]
+    fallback_explanation: >-
+      After filing REG-01 the applicant receives either an OTP-based Aadhaar authentication link
+      or a link to book a biometric verification slot at a GST Suvidha Kendra.
+
+rules:
+  - id: AUTH-001
+    name: PAN available
+    kind: requirement
+    target: PAN_FOR_REGISTRATION
+    priority: 10
+    conditions:
+      all:
+        - {fact: pan_available, eq: true}
+    threshold: null
+    exclusions: []
+    outcome:
+      verdict: APPLICABLE
+      explanation: "The proprietor's PAN is available for Part A of FORM GST REG-01."
+    citation:
+      <<: *src_rule8
+      clause: "Rule 8(1): Part A validated against PAN"
+    effective_from: 2017-07-01
+    effective_to: null
+    status: established
+    ca_verification_required: false
+
+  - id: AUTH-002
+    name: PAN not yet obtained
+    kind: requirement
+    target: PAN_FOR_REGISTRATION
+    priority: 11
+    conditions:
+      all:
+        - {fact: pan_available, eq: false}
+    threshold: null
+    exclusions: []
+    outcome:
+      verdict: CONDITIONAL
+      conditions_to_meet:
+        - "Apply for a PAN before starting FORM GST REG-01."
+      explanation: "A PAN is needed before the registration application can be started."
+    citation:
+      <<: *src_rule8
+      clause: "Rule 8(1): Part A validated against PAN"
+    effective_from: 2017-07-01
+    effective_to: null
+    status: established
+    ca_verification_required: false
+
+  - id: AUTH-003
+    name: PAN status not yet known
+    kind: requirement
+    target: PAN_FOR_REGISTRATION
+    priority: 99
+    conditions: {all: []}
+    threshold: null
+    exclusions: []
+    outcome:
+      verdict: CONDITIONAL
+      conditions_to_meet:
+        - "Confirm that the proprietor holds a PAN."
+      explanation: "Part A of FORM GST REG-01 is validated against the applicant's PAN."
+    citation:
+      <<: *src_rule8
+      clause: "Rule 8(1): Part A validated against PAN"
+    effective_from: 2017-07-01
+    effective_to: null
+    status: established
+    ca_verification_required: false
+
+  - id: AUTH-010
+    name: Aadhaar not available or not opted
+    kind: requirement
+    target: AADHAAR_AUTHENTICATION
+    priority: 10
+    conditions:
+      all:
+        - {fact: aadhaar_available, eq: false}
+    threshold: null
+    exclusions: []
+    outcome:
+      verdict: APPLICABLE
+      conditions_to_meet:
+        - "Visit the designated GST Suvidha Kendra for photo capture and verification of original documents."
+        - "Registration is granted only after physical verification of the principal place of business."
+      explanation: >-
+        Without Aadhaar authentication, the applicant must complete photo capture and document
+        verification at a GST Suvidha Kendra, and registration follows physical verification of
+        the premises.
+    citation:
+      <<: *src_rule8
+    effective_from: 2025-02-12
+    effective_to: null
+    status: established
+    ca_verification_required: false
+
+  - id: AUTH-011
+    name: Aadhaar not linked to a mobile number
+    kind: requirement
+    target: AADHAAR_AUTHENTICATION
+    priority: 11
+    conditions:
+      all:
+        - {fact: aadhaar_available, eq: true}
+        - {fact: aadhaar_mobile_linked, eq: false}
+    threshold: null
+    exclusions: []
+    outcome:
+      verdict: APPLICABLE
+      conditions_to_meet:
+        - "OTP-based authentication will not work without a linked mobile number."
+        - "Link the mobile number to Aadhaar, or be ready to book a biometric slot at a GST Suvidha Kendra with original documents."
+      explanation: >-
+        Aadhaar authentication is required, and OTP authentication needs a mobile number linked to
+        Aadhaar. Without it, plan for biometric verification at a GST Suvidha Kendra.
+    citation:
+      <<: *src_up_biometric
+    effective_from: 2025-03-16
+    effective_to: null
+    status: established
+    ca_verification_required: false
+
+  - id: AUTH-012
+    name: Aadhaar linked to a mobile number
+    kind: requirement
+    target: AADHAAR_AUTHENTICATION
+    priority: 12
+    conditions:
+      all:
+        - {fact: aadhaar_available, eq: true}
+        - {fact: aadhaar_mobile_linked, eq: true}
+    threshold: null
+    exclusions: []
+    outcome:
+      verdict: APPLICABLE
+      conditions_to_meet:
+        - "Complete the OTP-based Aadhaar authentication link sent after filing REG-01."
+        - "If the portal selects the application for biometric verification, book a GST Suvidha Kendra slot and carry original documents."
+      explanation: >-
+        OTP-based Aadhaar authentication should be possible. Applications selected on risk
+        parameters are routed to biometric verification at a GST Suvidha Kendra instead.
+    citation:
+      <<: *src_up_biometric
+    effective_from: 2025-03-16
+    effective_to: null
+    status: established
+    ca_verification_required: false
+
+  - id: AUTH-013
+    name: Aadhaar status not yet known
+    kind: requirement
+    target: AADHAAR_AUTHENTICATION
+    priority: 99
+    conditions: {all: []}
+    threshold: null
+    exclusions: []
+    outcome:
+      verdict: CONDITIONAL
+      conditions_to_meet:
+        - "Confirm whether the proprietor has Aadhaar and whether it is linked to a mobile number."
+      explanation: >-
+        After filing REG-01 the applicant receives either an OTP-based Aadhaar authentication link
+        or a link to book biometric verification at a GST Suvidha Kendra.
+    citation:
+      <<: *src_up_biometric
+    effective_from: 2025-03-16
+    effective_to: null
+    status: established
+    ca_verification_required: false

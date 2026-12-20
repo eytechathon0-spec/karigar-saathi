@@ -1,0 +1,71 @@
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app import __version__
+
+BACKEND_ROOT = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=BACKEND_ROOT / ".env",
+        env_file_encoding="utf-8",
+        env_prefix="KS_",
+        extra="ignore",
+    )
+
+    app_name: str = "Karigar Saathi API"
+    version: str = __version__
+    environment: Literal["development", "test", "production"] = "development"
+    log_level: str = "INFO"
+    api_prefix: str = "/api"
+    cors_origins: str = "http://localhost:5173"
+    rate_limit_per_minute: int = Field(default=120, ge=1)
+    max_request_bytes: int = Field(default=1_048_576, ge=1024)
+
+    database_url: str = f"sqlite:///{BACKEND_ROOT / 'karigar_saathi.db'}"
+    rules_dir: Path = BACKEND_ROOT / "rules"
+
+    supabase_url: str | None = None
+    supabase_service_role_key: SecretStr | None = None
+    supabase_storage_bucket: str = "documents"
+
+    jwt_secret: SecretStr | None = None
+    gemini_api_key: SecretStr | None = None
+    groq_api_key: SecretStr | None = None
+    bhashini_user_id: SecretStr | None = None
+    bhashini_api_key: SecretStr | None = None
+    sarvam_api_key: SecretStr | None = None
+
+    @field_validator("environment", mode="before")
+    @classmethod
+    def _lower_environment(cls, value: object) -> object:
+        return value.strip().lower() if isinstance(value, str) else value
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment == "production"
+
+    def integrations(self) -> dict[str, bool]:
+        return {
+            "supabase_storage": bool(self.supabase_url and self.supabase_service_role_key),
+            "gemini": self.gemini_api_key is not None,
+            "groq": self.groq_api_key is not None,
+            "bhashini": bool(self.bhashini_user_id and self.bhashini_api_key),
+            "sarvam": self.sarvam_api_key is not None,
+        }
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

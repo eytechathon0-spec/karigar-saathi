@@ -1,0 +1,71 @@
+version: "2026.12.20"
+last_reviewed: 2026-12-20
+description: >-
+  Subset of notified handicraft goods relevant to this prototype. The list is deliberately marked
+  incomplete: an HSN code that is not found here is treated as an unknown classification and
+  escalated, never as proof that the goods are not handicrafts.
+
+list_complete: false
+
+definition:
+  text: >-
+    Goods predominantly made by hand even though some tools or machinery may also have been used
+    in the process.
+  citation:
+    document_title: "Notification 21/2018-Central Tax (Rate), Explanation: handicraft goods"
+    notification: "Notification 21/2018-Central Tax (Rate), as amended by Notification 13/2025-Central Tax (Rate)"
+    clause: "Explanation: meaning of handicraft goods"
+    page: null
+    effective_date: 2018-07-27
+    source_url: "https://gstcouncil.gov.in/sites/default/files/2024-05/download_2024-05-17t160622.004.pdf"
+    source_kind: official
+
+rate_citation:
+  document_title: "Notification 21/2018-Central Tax (Rate), updated with Notification 13/2025-Central Tax (Rate)"
+  notification: "Notification 13/2025-Central Tax (Rate)"
+  clause: "Substituted Table: concessional rate for handicraft goods"
+  page: null
+  effective_date: 2025-09-22
+  source_url: "https://d23z1tp9il9etb.cloudfront.net/download/gstlaw/NOTIFICATION%20NO.%2021_2018-CENTRAL%20TAX%20(RATE)1758718858.pdf"
+  source_kind: official
+
+items:
+  - hsn: "741980"
+    description: "Artware of brass, copper/copper alloys, electro plated with nickel/silver"
+    total_rate_percent: 5
+    keywords: [brass artware, brass decorative, decorative brass, peetal, pital, brass art, artware, showpiece, brass handicraft, metal craft]
+  - hsn: "8306"
+    description: "Bells, gongs and the like, non-electric, of base metal; statuettes and other ornaments of base metal"
+    total_rate_percent: 5
+    keywords: [statue, statuette, murti, idol, ghanti, bell, gong, ornament]
+  - hsn: "73269099"
+    description: "Art ware of iron"
+    total_rate_percent: 5
+    keywords: [iron artware, iron art ware, wrought iron art]
+  - hsn: "76169990"
+    description: "Aluminium art ware"
+    total_rate_percent: 5
+    keywords: [aluminium artware, aluminium art ware]
+  - hsn: "9503"
+    description: "Dolls and toys"
+    total_rate_percent: 5
+    keywords: [handmade toy, handmade doll, wooden toy]
+  - hsn: "97"
+    description: "Folk paintings, madhubani, patchitra, Rajasthani miniature"
+    total_rate_percent: 5
+    keywords: [madhubani, patchitra, miniature painting, folk painting]
+  - hsn: "3406"
+    description: "Handcrafted candles"
+    total_rate_percent: 5
+    keywords: [handcrafted candle, handmade candle]
+
+composition_excluded_goods:
+  keywords: [ice cream, edible ice, pan masala, tobacco, gutkha]
+  citation:
+    document_title: "Composition scheme under GST: who cannot opt"
+    notification: "Section 10(2)(e), CGST Act read with notified goods"
+    clause: "Section 10(2)(e): manufacturers of notified goods"
+    page: null
+    effective_date: 2017-07-01
+    source_url: "https://www.taxmann.com/post/blog/composition-scheme-under-gst"
+    source_kind: secondary

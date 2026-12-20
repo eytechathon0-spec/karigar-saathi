@@ -1,0 +1,199 @@
+version: "2026.12.20"
+last_reviewed: 2026-12-20
+description: >-
+  Legal questions this prototype deliberately does not decide. Matching any of these returns
+  UNRESOLVED and routes the case to a CA or the jurisdictional officer.
+
+sources:
+  n3_2018: &src_n3_2018
+    document_title: "Notification 3/2018-Integrated Tax"
+    notification: "Notification 3/2018-Integrated Tax"
+    clause: "Para 1 read with proviso on aggregate value"
+    page: null
+    effective_date: 2018-10-22
+    source_url: "https://navimumbai.icai.org/detail/31990.aspx"
+    source_kind: official
+  n34_2023: &src_n34_2023
+    document_title: "Notification 34/2023-Central Tax"
+    notification: "Notification 34/2023-Central Tax"
+    clause: "Para 1: conditions for persons supplying goods through an electronic commerce operator"
+    page: null
+    effective_date: 2023-10-01
+    source_url: "https://gstcouncil.gov.in/sites/default/files/2024-05/gst-ct-34-2023.pdf"
+    source_kind: official
+  services_threshold: &src_services
+    document_title: "Registration requirement for handicraft suppliers under GST"
+    notification: "Section 22(1) read with Notification 10/2017-Integrated Tax"
+    clause: "Threshold for supply of services"
+    page: null
+    effective_date: 2017-10-13
+    source_url: "https://taxguru.in/goods-and-service-tax/registration-requirement-handicraft-supplier-under-gst.html"
+    source_kind: secondary
+  flyer: &src_flyer
+    document_title: "Registration under GST Law (GST Council flyer)"
+    notification: "Sections 22 and 24, CGST Act, 2017"
+    clause: "Section 24(i): persons making any inter-State taxable supply"
+    page: null
+    effective_date: 2017-07-01
+    source_url: "https://www.gstcouncil.gov.in/sites/default/files/e-version-gst-flyers/Registration_under_GST_Law_new.pdf"
+    source_kind: official
+
+cases:
+  - id: UNR-001
+    title: "Handicraft exemption for marketplace sales to other States"
+    description: >-
+      Notification 3/2018-Integrated Tax exempts inter-State suppliers of handicraft goods within
+      the limit, while sales through an electronic commerce operator normally require registration.
+      Whether the handicraft exemption covers marketplace sales to buyers in other States is not
+      established from the encoded sources.
+    questions_for_ca:
+      - "Does the handicraft exemption under Notification 3/2018-Integrated Tax apply when the goods are sold through an e-commerce operator to buyers in other States?"
+      - "If not, from which date must the artisan register?"
+  - id: UNR-002
+    title: "Mixed seller counted against the handicraft limit"
+    description: >-
+      The business sells some handmade and some machine-made goods to other States. How the
+      aggregate value is counted against the handicraft limit, and whether the machine-made
+      inter-State supplies make registration compulsory, needs professional confirmation.
+    questions_for_ca:
+      - "Is the handicraft limit tested on all-India aggregate turnover or only on inter-State supplies of handicraft goods?"
+      - "Do inter-State supplies of the machine-made goods make registration compulsory regardless of the handicraft exemption?"
+  - id: UNR-003
+    title: "Threshold and rate for polishing or finishing an exporter's material"
+    description: >-
+      The business processes goods owned by another person. Whether this is job work taxed as a
+      service, which threshold applies, and at what rate, depends on facts a CA must confirm.
+    questions_for_ca:
+      - "Is the polishing or finishing of the exporter's material a supply of job work services?"
+      - "Which registration threshold and which GST rate apply to this job work?"
+  - id: UNR-004
+    title: "Goods and services supplier making inter-State supplies"
+    description: >-
+      The business supplies both goods and services and also sells to other States. Whether the
+      inter-State supplies are taxable goods that make registration compulsory, or services within
+      the threshold, needs confirmation.
+    questions_for_ca:
+      - "Which of the inter-State supplies are goods and which are services?"
+      - "Does any inter-State supply of goods make registration compulsory under Section 24?"
+  - id: UNR-005
+    title: "Product classification not established"
+    description: >-
+      The HSN code or product classification could not be established from the notified
+      handicraft list encoded here, and the outcome depends on it.
+    questions_for_ca:
+      - "What is the correct HSN code for the product?"
+      - "Is the product covered by the notified handicraft list in Notification 21/2018-Central Tax (Rate) as amended?"
+  - id: UNR-006
+    title: "Business location not recognised"
+    description: "The State or Union territory of the business could not be matched to the encoded list."
+    questions_for_ca:
+      - "In which State or Union territory is the principal place of business located?"
+
+rules:
+  - id: UNR-R001
+    name: Handicraft seller using a marketplace for inter-State sales
+    kind: pathway
+    target: GST_REGISTRATION
+    priority: 39
+    conditions:
+      all:
+        - {fact: supply_category, eq: goods}
+        - {fact: ecommerce_sales, eq: true}
+        - {fact: inter_state_sales, eq: true}
+        - {derived: on_handicraft_list, eq: true}
+        - {derived: handmade_classification, eq: handmade}
+        - {fact: annual_turnover, lte: {threshold: handicraft_inter_state}}
+    threshold: handicraft_inter_state
+    exclusions: []
+    outcome:
+      pathway: HUMAN_REVIEW
+      verdict: UNRESOLVED
+      unresolved_case: UNR-001
+      explanation: >-
+        The handmade goods qualify for the handicraft limit, but they are also sold through a
+        marketplace to buyers in other States. Whether the exemption covers these sales is not
+        established, so a CA must confirm the registration position.
+    citation:
+      <<: *src_n34_2023
+    effective_from: 2023-10-01
+    effective_to: null
+    status: unresolved
+    ca_verification_required: true
+
+  - id: UNR-R002
+    name: Mixed handmade and machine-made seller supplying other States
+    kind: pathway
+    target: GST_REGISTRATION
+    priority: 38
+    conditions:
+      all:
+        - {fact: supply_category, eq: goods}
+        - {fact: inter_state_sales, eq: true}
+        - {derived: on_handicraft_list, eq: true}
+        - {derived: handmade_classification, eq: mixed_seller}
+    threshold: handicraft_inter_state
+    exclusions: []
+    outcome:
+      pathway: HUMAN_REVIEW
+      verdict: UNRESOLVED
+      unresolved_case: UNR-002
+      explanation: >-
+        Only part of the goods are made predominantly by hand. How the handicraft limit applies
+        to a mixed seller supplying other States is not established, so a CA must confirm the
+        registration position.
+    citation:
+      <<: *src_n3_2018
+    effective_from: 2018-10-22
+    effective_to: null
+    status: unresolved
+    ca_verification_required: true
+
+  - id: UNR-R003
+    name: Job work between the possible thresholds or across States
+    kind: pathway
+    target: GST_REGISTRATION
+    priority: 62
+    conditions:
+      all:
+        - {fact: supply_category, eq: job_work}
+    threshold: null
+    exclusions: []
+    outcome:
+      pathway: HUMAN_REVIEW
+      verdict: UNRESOLVED
+      unresolved_case: UNR-003
+      explanation: >-
+        The business finishes goods owned by another person. With a turnover of {annual_turnover},
+        the answer depends on whether the {threshold_services} services limit or the
+        {threshold_goods_exclusive} goods limit applies, so a CA must confirm the classification.
+    citation:
+      <<: *src_services
+    effective_from: 2017-10-13
+    effective_to: null
+    status: unresolved
+    ca_verification_required: true
+
+  - id: UNR-R004
+    name: Goods and services supplier making inter-State supplies
+    kind: pathway
+    target: GST_REGISTRATION
+    priority: 97
+    conditions:
+      all:
+        - {fact: supply_category, eq: mixed}
+        - {fact: inter_state_sales, eq: true}
+    threshold: null
+    exclusions: []
+    outcome:
+      pathway: HUMAN_REVIEW
+      verdict: UNRESOLVED
+      unresolved_case: UNR-004
+      explanation: >-
+        The business supplies both goods and services and sells to other States. A CA must
+        confirm which inter-State supplies are goods before the registration position is set.
+    citation:
+      <<: *src_flyer
+    effective_from: 2017-07-01
+    effective_to: null
+    status: unresolved
+    ca_verification_required: true

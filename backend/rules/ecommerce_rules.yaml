@@ -1,0 +1,104 @@
+version: "2026.12.20"
+last_reviewed: 2026-12-20
+description: >-
+  Suppliers of goods selling through electronic commerce operators. Intra-State sellers within
+  the threshold may use an enrolment number instead of a GSTIN under Notification 34/2023.
+
+sources:
+  n34_2023: &src_n34_2023
+    document_title: "Notification 34/2023-Central Tax"
+    notification: "Notification 34/2023-Central Tax"
+    clause: "Para 1: conditions for persons supplying goods through an electronic commerce operator"
+    page: null
+    effective_date: 2023-10-01
+    source_url: "https://gstcouncil.gov.in/sites/default/files/2024-05/gst-ct-34-2023.pdf"
+    source_kind: official
+
+requirements:
+  - id: ECO_ENROLMENT_CONDITIONS
+    title: "Conditions for selling online without a GSTIN"
+    applies_to: [ECOMMERCE_ENROLMENT]
+    fallback_explanation: "The enrolment route is available only while all conditions of Notification 34/2023 are met."
+
+rules:
+  - id: ECO-010
+    name: Intra-State marketplace seller within the goods threshold
+    kind: pathway
+    target: GST_REGISTRATION
+    priority: 70
+    conditions:
+      all:
+        - {fact: supply_category, eq: goods}
+        - {fact: ecommerce_sales, eq: true}
+        - {fact: inter_state_sales, eq: false}
+        - {fact: annual_turnover, lte: {threshold: goods_exclusive}}
+    threshold: goods_exclusive
+    exclusions: []
+    outcome:
+      pathway: ECOMMERCE_ENROLMENT
+      verdict: CONDITIONAL
+      conditions_to_meet:
+        - "Make no inter-State supply of goods."
+        - "Supply through electronic commerce operators in one State or Union territory only."
+        - "Hold a PAN and obtain an enrolment number on the GST common portal."
+        - "Keep aggregate turnover within {threshold_goods_exclusive}."
+      explanation: >-
+        The business sells goods online only within {state} and the declared aggregate turnover
+        of {annual_turnover} is within {threshold_goods_exclusive}. It may sell through the
+        marketplace with an enrolment number instead of a GSTIN, subject to the conditions of
+        Notification 34/2023.
+    citation:
+      <<: *src_n34_2023
+    effective_from: 2023-10-01
+    effective_to: null
+    status: established
+    ca_verification_required: false
+
+  - id: ECO-011
+    name: Intra-State marketplace seller above the goods threshold
+    kind: pathway
+    target: GST_REGISTRATION
+    priority: 71
+    conditions:
+      all:
+        - {fact: supply_category, eq: goods}
+        - {fact: ecommerce_sales, eq: true}
+        - {fact: inter_state_sales, eq: false}
+        - {fact: annual_turnover, gt: {threshold: goods_exclusive}}
+    threshold: goods_exclusive
+    exclusions: []
+    outcome:
+      pathway: REGULAR_REGISTRATION
+      verdict: APPLICABLE
+      explanation: >-
+        The business sells goods online within {state}, but the declared aggregate turnover of
+        {annual_turnover} exceeds {threshold_goods_exclusive}, so the enrolment route is not
+        available and registration is required.
+    citation:
+      <<: *src_n34_2023
+      clause: "Para 1: aggregate turnover not exceeding the registration threshold"
+    effective_from: 2023-10-01
+    effective_to: null
+    status: established
+    ca_verification_required: false
+
+  - id: ECO-R01
+    name: Conditions attached to the enrolment route
+    kind: requirement
+    target: ECO_ENROLMENT_CONDITIONS
+    priority: 10
+    conditions: {all: []}
+    threshold: null
+    exclusions: []
+    outcome:
+      verdict: APPLICABLE
+      explanation: >-
+        Selling online without a GSTIN requires no inter-State supply, supplies in a single State
+        or Union territory, a PAN, and an enrolment number from the GST common portal. Breaking
+        any condition makes registration compulsory.
+    citation:
+      <<: *src_n34_2023
+    effective_from: 2023-10-01
+    effective_to: null
+    status: established
+    ca_verification_required: false

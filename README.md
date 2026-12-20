@@ -1,0 +1,241 @@
+# Karigar Saathi
+
+Voice-first GST registration navigator for small brass handicraft makers in Moradabad, Uttar Pradesh.
+Built for EY Techathon 7.0, Problem Statement 3.
+
+> **DRAFT ONLY – NOT SUBMITTED TO ANY GOVERNMENT PORTAL.**
+> Karigar Saathi never files, submits or authenticates anything with the GST portal and never states
+> that a business is GST-approved. Every output is a readiness aid for the artisan and their CA.
+
+## What it does
+
+An artisan describes the business in Hindi, Urdu or Hinglish. The system extracts business facts,
+asks one follow-up question at a time, and a deterministic, versioned rules engine decides the GST
+registration pathway with a citation for every verdict. Conflicting or legally uncertain cases are
+routed to a CA instead of being guessed.
+
+| Pathway | When it applies |
+| --- | --- |
+| Registration not required | Goods sold only within the State, turnover within the State limit |
+| Handicraft exemption | Notified handicrafts made predominantly by hand, sold to other States, within the handicraft limit |
+| E-commerce enrolment | Goods sold online only within one State, within the limit (Notification 34/2023-CT) |
+| Regular REG-01 | Any compulsory or above-threshold case |
+| Composition scheme | Offered as an option when regular registration is required and every condition is met |
+| Rule 14A simplified registration | Offered as an option from 1 November 2025 when its conditions are met |
+| Human review | Conflicting facts, unknown classification or an unresolved legal question |
+
+## Project status
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| 1 | Project setup, configuration, FastAPI, database models and migrations | Done |
+| 2 | Fact schema, YAML rulebook, deterministic rules engine, tests for all six scenarios | Done |
+| 3 | RAG knowledge base over official notifications | Planned |
+| 4 | Gemini fact extraction with strict JSON schemas | Planned |
+| 5 | Voice: Bhashini ASR and TTS, Faster-Whisper fallback | Planned |
+| 6 | Document upload and OCR verification | Planned |
+| 7 | Frontend assistant, Live State Panel, authentication | Scaffold only |
+| 8 | Readiness pack, mock REG-01 and escalation reports | Planned |
+| 9 | Integration and deployment | CI ready |
+
+The full plan, database schema, fact schema and engine interface are in
+[docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+
+## Repository layout
+
+```
+karigar-saathi/
+├── backend/
+│   ├── app/
+│   │   ├── api/            HTTP layer: routes, middleware, error handling
+│   │   ├── core/           settings, logging with PAN/Aadhaar redaction, rate limiting
+│   │   ├── db/             SQLAlchemy models and session management
+│   │   ├── domain/         fact catalog, fact sheet with history and conflicts, decision models
+│   │   ├── engine/         rulebook loader, three-valued conditions, evaluator
+│   │   ├── schemas/        request and response models
+│   │   ├── services/       application services used by the API
+│   │   └── main.py         FastAPI application factory
+│   ├── rules/              versioned YAML rulebook (8 files)
+│   ├── migrations/         Alembic migrations
+│   ├── tests/              unit, scenario, API and database tests
+│   └── Dockerfile          Hugging Face Spaces image
+├── frontend/               React + Vite + TypeScript + Tailwind
+├── docs/                   implementation plan
+└── .github/workflows/      CI
+```
+
+## Run it locally
+
+### Prerequisites
+
+- Python 3.11 or newer
+- Node.js 20 or newer
+- Git
+
+### 1. Backend
+
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+cp .env.example .env                 # Windows: copy .env.example .env
+alembic upgrade head
+uvicorn app.main:app --reload --port 8000
+```
+
+Open the interactive API documentation at <http://localhost:8000/api/docs>.
+
+The default database is a local SQLite file. To use Supabase Postgres, set the session pooler
+connection string from your Supabase project and run the migration again:
+
+```bash
+KS_DATABASE_URL=postgresql+psycopg://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
+alembic upgrade head
+```
+
+### 2. Frontend
+
+In a second terminal:
+
+```bash
+cd frontend
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Open <http://localhost:5173>. The home page shows whether the backend is online, the number of rules
+loaded and the ruleset version. In development, Vite forwards `/api` to `http://localhost:8000`.
+
+Shortcuts from the repository root: `make install`, `make migrate`, `make dev-backend`,
+`make dev-frontend`, `make test`, `make lint`.
+
+## Test the prototype
+
+### Automated tests
+
+```bash
+cd backend
+pytest
+```
+
+The suite covers:
+
+- every YAML rule, with a meta-test that fails if a rule is added without a test case
+- all six required demonstration scenarios, seeded from `tests/fixtures/demo_scenarios.yaml` (DEMO DATA)
+- missing information, uncertain and conflicting facts, low-confidence evidence and manual corrections
+- rulebook validation: missing files, invalid YAML, unknown facts or thresholds, missing citations, duplicate IDs
+- PAN and Aadhaar redaction in logs, rate limiting and settings
+- API endpoints, error format, rate limiting and body size limits
+- Alembic migration against the SQLAlchemy models, upgrade and downgrade
+
+Lint and format checks: `ruff check .` and `ruff format --check .`. Frontend type check and build:
+`npm run build` in `frontend/`.
+
+### Try the rules engine by hand
+
+With the backend running, send business facts to the evaluation endpoint. This example is a
+handmade brass artware seller shipping to other States with ₹30 lakh turnover:
+
+```bash
+curl -s http://localhost:8000/api/gst/evaluate \
+  -H "Content-Type: application/json" \
+  -d '{
+    "as_of": "2026-12-20",
+    "observations": [
+      {"fact": "state", "value": "Uttar Pradesh", "source_type": "spoken"},
+      {"fact": "supply_category", "value": "goods", "source_type": "spoken"},
+      {"fact": "hsn_code", "value": "741980", "source_type": "typed"},
+      {"fact": "manufacturing_method", "value": "handmade", "source_type": "spoken"},
+      {"fact": "inter_state_sales", "value": true, "source_type": "spoken"},
+      {"fact": "ecommerce_sales", "value": false, "source_type": "spoken"},
+      {"fact": "annual_turnover", "value": 3000000, "source_type": "spoken"}
+    ]
+  }'
+```
+
+Expected result: `status` is `DETERMINED`, `pathway` is `REGULAR_REGISTRATION`, matched rule `HC-010`,
+with the explanation *"The handicraft exemption ends at ₹20 lakh, not at the ₹40 lakh limit for
+intra-State sellers."* Composition is `NOT_APPLICABLE` because of the inter-State sales, and Rule 14A is
+`CONDITIONAL` until the number of registrations under the PAN is known.
+
+Things to try next:
+
+| Change | What you should see |
+| --- | --- |
+| `annual_turnover` to `1500000` | `HANDICRAFT_EXEMPTION`, with PAN and e-way bill conditions |
+| `manufacturing_method` to `machine` | `REGULAR_REGISTRATION` at any turnover, rule `REG-020` |
+| `manufacturing_method` to `mixed` | `INCOMPLETE`, next question `handmade_percentage` |
+| Remove `annual_turnover` | `INCOMPLETE`, next question `annual_turnover`, no pathway |
+| Add `{"fact": "annual_turnover", "value": 3200000, "source_type": "document"}` after a spoken ₹15 lakh | `HUMAN_REVIEW` with both values and their sources |
+| `hsn_code` to `4420` (woodcraft) with ₹10 lakh turnover | `HUMAN_REVIEW`, classification not established |
+
+`GET /api/gst/rules` lists every rule with its notification, clause, effective date and source URL.
+
+## How the rules engine decides
+
+- Rules live in `backend/rules/*.yaml`. Each rule has an ID, conditions, threshold, outcome,
+  notification, clause, effective date, source URL, status and a CA-verification flag. The loader
+  rejects the rulebook at startup if any of these are missing or inconsistent.
+- Conditions use three-valued logic: a missing fact is unknown, never false.
+- Facts that are pending or uncertain are evaluated across every value they could take. If every
+  branch reaches the same pathway, the decision stands and the fact is reported as not needed.
+  Otherwise the engine asks for exactly one missing fact, starting with the most decisive.
+- A conflict between spoken and documented values on a fact the rules depend on always blocks a
+  final recommendation and produces escalation reasons with both values and their sources.
+- Three questions are deliberately left unresolved until a CA confirms them: handicraft exemption for
+  marketplace sales to other States, how mixed sellers count against the handicraft limit, and the
+  threshold and rate for job work on an exporter's material.
+- The handicraft list is marked incomplete. An HSN code not found in it is treated as an unknown
+  classification and escalated, never as proof that the goods are not handicrafts.
+- `evaluate_gst_pathway(facts, as_of=...)` is a pure function: same facts and date, same decision.
+
+## API
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/health` | Service, database and ruleset status |
+| POST | `/api/gst/evaluate` | Evaluate the pathway from ordered fact observations |
+| GET | `/api/gst/rules` | Every encoded rule with its citation, plus unresolved cases |
+
+Errors use one shape: `{"error": {"code", "message", "details", "request_id"}}`. Every response carries
+an `X-Request-ID` header. Requests are rate limited per client and request bodies are size limited.
+
+## Configuration
+
+All settings are environment variables with the `KS_` prefix. See `backend/.env.example`.
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `KS_ENVIRONMENT` | `development`, `test` or `production` | `development` |
+| `KS_DATABASE_URL` | SQLAlchemy URL (SQLite or Supabase Postgres) | local SQLite file |
+| `KS_CORS_ORIGINS` | Comma-separated allowed origins | `http://localhost:5173` |
+| `KS_RATE_LIMIT_PER_MINUTE` | Requests per client per minute | `120` |
+| `KS_RULES_DIR` | Rulebook directory | `backend/rules` |
+| `KS_GEMINI_API_KEY`, `KS_GROQ_API_KEY` | Fact extraction (Phase 4) | unset |
+| `KS_BHASHINI_USER_ID`, `KS_BHASHINI_API_KEY`, `KS_SARVAM_API_KEY` | Voice (Phase 5) | unset |
+| `KS_SUPABASE_URL`, `KS_SUPABASE_SERVICE_ROLE_KEY` | Document storage (Phase 6) | unset |
+| `KS_JWT_SECRET` | Authentication (Phase 7) | unset |
+
+Frontend: `VITE_API_BASE_URL` (default `/api`). Secrets are never read by the frontend.
+
+## Deployment
+
+- Backend: `backend/Dockerfile` builds a Hugging Face Spaces (Docker) image listening on port 7860.
+  It runs migrations on start. Set secrets in the Space settings.
+- Frontend: deploy `frontend/` to Vercel and set `VITE_API_BASE_URL` to the backend URL plus `/api`.
+- CI: `.github/workflows/ci.yml` lints and tests the backend, builds the frontend and builds the image.
+
+## Known limitations
+
+- Threshold overrides for some States and the composition and services thresholds cite secondary
+  sources. These rules carry `status: secondary_source` and should be confirmed against primary
+  notifications before production use.
+- Source page numbers are empty until the RAG pipeline (Phase 3) indexes the official PDFs.
+- The prototype assesses registration for a single principal place of business and one PAN.
+
+## Disclaimer
+
+This is a hackathon prototype for guidance only. It is not legal or tax advice. Confirm the
+registration position with a chartered accountant or the jurisdictional GST officer.

@@ -1,0 +1,192 @@
+label: DEMO DATA
+description: >-
+  Fictional seeded scenarios for the six required demonstrations. Values are illustrative and are
+  not records of any real business.
+as_of: 2026-12-20
+
+scenarios:
+  - id: S1
+    title: Changed business facts
+    steps:
+      - observe:
+          - {fact: state, value: Uttar Pradesh, source: spoken}
+          - {fact: district, value: Moradabad, source: spoken}
+          - {fact: supply_category, value: goods, source: spoken}
+          - {fact: product_category, value: brass decorative items, source: spoken}
+          - {fact: ecommerce_sales, value: false, source: spoken}
+          - {fact: inter_state_sales, value: false, source: spoken, statement: "Main sirf Moradabad mein maal bechta hoon."}
+        expect:
+          status: INCOMPLETE
+          next_question: annual_turnover
+          composition: UNRESOLVED
+      - observe:
+          - {fact: inter_state_sales, value: true, source: spoken, statement: "Jaipur bhi bhejta hoon."}
+          - {fact: inter_state_destinations, value: [Rajasthan], source: spoken}
+        expect:
+          status: INCOMPLETE
+          next_question: annual_turnover
+          questions_include: [manufacturing_method]
+          possible_include: [REGULAR_REGISTRATION]
+      - observe:
+          - {fact: annual_turnover, value: 2500000, source: spoken, statement: "Turnover 25 lakh hai."}
+        expect:
+          status: INCOMPLETE
+          next_question: manufacturing_method
+          possible_exclude: [NOT_REQUIRED, HANDICRAFT_EXEMPTION]
+      - observe:
+          - {fact: manufacturing_method, value: machine, source: spoken, statement: "Machine se press karta hoon."}
+        expect:
+          status: DETERMINED
+          pathway: REGULAR_REGISTRATION
+          registration_rule: REG-020
+          composition: NOT_APPLICABLE
+          composition_rule: COMP-001
+          rule_14a: CONDITIONAL
+
+  - id: S2
+    title: Missing information
+    steps:
+      - observe:
+          - {fact: state, value: Uttar Pradesh, source: spoken}
+          - {fact: supply_category, value: goods, source: spoken}
+          - {fact: product_category, value: brass artware, source: spoken}
+          - {fact: inter_state_sales, value: false, source: spoken}
+          - {fact: ecommerce_sales, value: false, source: spoken}
+        expect:
+          status: INCOMPLETE
+          next_question: annual_turnover
+          registration: UNRESOLVED
+          no_matched_pathway_rule: true
+          pending_facts: [premises_status]
+
+  - id: S3
+    title: Ambiguous manufacturing
+    steps:
+      - observe:
+          - {fact: state, value: Uttar Pradesh, source: spoken}
+          - {fact: supply_category, value: goods, source: spoken}
+          - {fact: hsn_code, value: "7419 80", source: typed}
+          - {fact: inter_state_sales, value: true, source: spoken}
+          - {fact: ecommerce_sales, value: false, source: spoken}
+          - {fact: annual_turnover, value: 1500000, source: spoken}
+          - {fact: manufacturing_method, value: mixed, source: spoken, statement: "Kuch kaam machine se, kuch haath se hota hai."}
+        expect:
+          status: INCOMPLETE
+          next_question: handmade_percentage
+          clarification: handmade_percentage
+          possible_include: [HANDICRAFT_EXEMPTION, REGULAR_REGISTRATION, HUMAN_REVIEW]
+      - observe:
+          - {fact: handmade_percentage, value: 60, source: spoken}
+        expect:
+          status: HUMAN_REVIEW
+          cases: [UNR-002]
+
+  - id: S4
+    title: Ineligible pathway
+    steps:
+      - observe:
+          - {fact: state, value: Uttar Pradesh, source: spoken}
+          - {fact: supply_category, value: goods, source: spoken}
+          - {fact: product_category, value: steel utensils, source: spoken}
+          - {fact: manufacturing_method, value: machine, source: spoken}
+          - {fact: inter_state_sales, value: true, source: spoken}
+          - {fact: annual_turnover, value: 3000000, source: spoken}
+          - {fact: registrations_same_pan_in_state, value: 0, source: spoken}
+          - {fact: b2b_monthly_output_tax, value: 20000, source: spoken}
+        expect:
+          status: DETERMINED
+          pathway: REGULAR_REGISTRATION
+          composition: NOT_APPLICABLE
+          composition_rule: COMP-001
+          composition_clause_contains: "10(2)(c)"
+          rule_14a: APPLICABLE
+      - observe:
+          - {fact: registrations_same_pan_in_state, value: 1, source: spoken, statement: "Isi PAN par UP mein ek registration pehle se hai."}
+        expect:
+          status: DETERMINED
+          rule_14a: NOT_APPLICABLE
+          rule_14a_rule: R14A-001
+
+  - id: S5
+    title: Human intervention
+    steps:
+      - observe:
+          - {fact: state, value: Uttar Pradesh, source: spoken}
+          - {fact: supply_category, value: goods, source: spoken}
+          - {fact: hsn_code, value: "741980", source: typed}
+          - {fact: manufacturing_method, value: handmade, source: spoken}
+          - {fact: inter_state_sales, value: true, source: spoken}
+          - {fact: ecommerce_sales, value: false, source: spoken}
+          - {fact: annual_turnover, value: 1500000, source: spoken, statement: "Turnover pandrah lakh hai."}
+          - {fact: annual_turnover, value: 3200000, source: document, reference: "sales_register.png"}
+        expect:
+          status: HUMAN_REVIEW
+          registration: UNRESOLVED
+          conflict_fact: annual_turnover
+          conflict_sources: [spoken, document]
+          reason: FACT_CONFLICT
+          recommended: [HUMAN_REVIEW]
+
+  - id: S6A
+    title: Unseen scenario, Saharanpur woodcraft
+    steps:
+      - observe:
+          - {fact: state, value: UP, source: spoken}
+          - {fact: district, value: Saharanpur, source: spoken}
+          - {fact: supply_category, value: goods, source: spoken}
+          - {fact: product_category, value: wood carving, source: spoken}
+          - {fact: hsn_code, value: "4420", source: typed}
+          - {fact: manufacturing_method, value: handmade, source: spoken}
+          - {fact: inter_state_sales, value: true, source: spoken}
+          - {fact: ecommerce_sales, value: false, source: spoken}
+          - {fact: annual_turnover, value: 1000000, source: spoken}
+        expect:
+          status: HUMAN_REVIEW
+          reason: CLASSIFICATION_UNKNOWN
+          cases: [UNR-005]
+
+  - id: S6B
+    title: Unseen scenario, non-handicraft goods trader
+    steps:
+      - observe:
+          - {fact: state, value: Uttar Pradesh, source: spoken}
+          - {fact: supply_category, value: goods, source: spoken}
+          - {fact: product_category, value: steel utensils, source: spoken}
+          - {fact: manufacturing_method, value: machine, source: spoken}
+          - {fact: inter_state_sales, value: true, source: spoken}
+          - {fact: annual_turnover, value: 1000000, source: spoken}
+        expect:
+          status: DETERMINED
+          pathway: REGULAR_REGISTRATION
+          registration_rule: REG-020
+
+  - id: S6C
+    title: Unseen scenario, new product category sold locally
+    steps:
+      - observe:
+          - {fact: state, value: Uttar Pradesh, source: spoken}
+          - {fact: supply_category, value: goods, source: spoken}
+          - {fact: product_category, value: 3D printed lamps, source: spoken}
+          - {fact: inter_state_sales, value: false, source: spoken}
+          - {fact: ecommerce_sales, value: false, source: spoken}
+          - {fact: annual_turnover, value: 1000000, source: spoken}
+        expect:
+          status: DETERMINED
+          pathway: NOT_REQUIRED
+          registration_rule: REG-011
+
+  - id: S6D
+    title: Unseen scenario, unknown HSN code
+    steps:
+      - observe:
+          - {fact: state, value: Uttar Pradesh, source: spoken}
+          - {fact: supply_category, value: goods, source: spoken}
+          - {fact: hsn_code, value: "99999", source: typed}
+          - {fact: manufacturing_method, value: handmade, source: spoken}
+          - {fact: inter_state_sales, value: true, source: spoken}
+          - {fact: ecommerce_sales, value: false, source: spoken}
+          - {fact: annual_turnover, value: 1000000, source: spoken}
+        expect:
+          status: HUMAN_REVIEW
+          reason: CLASSIFICATION_UNKNOWN
+          cases: [UNR-005]

@@ -1,0 +1,125 @@
+version: "2026.12.20"
+last_reviewed: 2026-12-20
+description: >-
+  Rule 14A simplified registration, in force from 1 November 2025, evaluated only when regular
+  registration is required. It returns its own eligibility status.
+
+sources:
+  advisory: &src_14a
+    document_title: "GSTN advisory: Simplified GST Registration Scheme"
+    notification: "Rule 14A, CGST Rules, 2017 (Notification 18/2025-Central Tax)"
+    clause: "Rule 14A: option for persons with monthly output tax liability within the threshold"
+    page: null
+    effective_date: 2025-11-01
+    source_url: "https://www.mahagst.gov.in/public/uploads/gstnadvisory/1768890794_381%20Advisory%20for%20Simplified%20GST%20Registration%20Scheme.pdf"
+    source_kind: official
+
+options:
+  - id: RULE_14A
+    title: "Rule 14A simplified registration"
+    applies_to: [REGULAR_REGISTRATION]
+
+rules:
+  - id: R14A-001
+    name: Another registration under the same PAN in the State
+    kind: option
+    target: RULE_14A
+    priority: 10
+    conditions:
+      all:
+        - {fact: registrations_same_pan_in_state, gte: 1}
+    threshold: null
+    exclusions: []
+    outcome:
+      verdict: NOT_APPLICABLE
+      explanation: >-
+        Rule 14A is open only to applicants who will not hold more than one registration under
+        the same PAN in the State. A registration already exists under this PAN in {state}.
+    citation:
+      <<: *src_14a
+      clause: "Rule 14A conditions: not more than one registration per PAN per State"
+    effective_from: 2025-11-01
+    effective_to: null
+    status: established
+    ca_verification_required: false
+
+  - id: R14A-002
+    name: Monthly B2B output tax above the Rule 14A limit
+    kind: option
+    target: RULE_14A
+    priority: 11
+    conditions:
+      all:
+        - {fact: b2b_monthly_output_tax, known: true}
+        - {fact: b2b_monthly_output_tax, gt: {param: rule_14a_monthly_b2b_tax_limit}}
+    threshold: null
+    exclusions: []
+    outcome:
+      verdict: NOT_APPLICABLE
+      explanation: >-
+        Rule 14A applies only where output tax on supplies to registered persons stays within
+        {rule_14a_monthly_b2b_tax_limit} a month. The declared monthly figure of
+        {b2b_monthly_output_tax} is above that limit.
+    citation:
+      <<: *src_14a
+    effective_from: 2025-11-01
+    effective_to: null
+    status: established
+    ca_verification_required: false
+
+  - id: R14A-010
+    name: Declared B2B output tax within the limit
+    kind: option
+    target: RULE_14A
+    priority: 20
+    conditions:
+      all:
+        - {fact: registrations_same_pan_in_state, eq: 0}
+        - {fact: b2b_monthly_output_tax, known: true}
+        - {fact: b2b_monthly_output_tax, lte: {param: rule_14a_monthly_b2b_tax_limit}}
+    threshold: null
+    exclusions: []
+    outcome:
+      verdict: APPLICABLE
+      conditions_to_meet:
+        - "Aadhaar authentication must be completed successfully."
+        - "Withdraw from the option through FORM GST REG-32 if monthly B2B output tax later exceeds {rule_14a_monthly_b2b_tax_limit}."
+      explanation: >-
+        Declared monthly output tax on supplies to registered persons of {b2b_monthly_output_tax}
+        is within {rule_14a_monthly_b2b_tax_limit}, and no other registration exists under the PAN
+        in {state}. The applicant may opt for Rule 14A, under which registration is granted
+        electronically within three working days after Aadhaar authentication.
+    citation:
+      <<: *src_14a
+    effective_from: 2025-11-01
+    effective_to: null
+    status: established
+    ca_verification_required: false
+
+  - id: R14A-011
+    name: Turnover bound keeps any B2B output tax within the limit
+    kind: option
+    target: RULE_14A
+    priority: 21
+    conditions:
+      all:
+        - {fact: registrations_same_pan_in_state, eq: 0}
+        - {fact: b2b_monthly_output_tax, known: false}
+        - {derived: b2b_tax_upper_bound, lte: {param: rule_14a_monthly_b2b_tax_limit}}
+    threshold: null
+    exclusions: []
+    outcome:
+      verdict: APPLICABLE
+      conditions_to_meet:
+        - "Aadhaar authentication must be completed successfully."
+        - "Confirm in the application that monthly B2B output tax will not exceed {rule_14a_monthly_b2b_tax_limit}."
+      explanation: >-
+        Even if every sale were taxed at the highest GST rate and made to registered buyers, tax on
+        a turnover of {annual_turnover} would stay within {rule_14a_monthly_b2b_tax_limit} a month.
+        With no other registration under the PAN in {state}, the applicant may opt for Rule 14A.
+    citation:
+      <<: *src_14a
+    effective_from: 2025-11-01
+    effective_to: null
+    status: established
+    ca_verification_required: false
