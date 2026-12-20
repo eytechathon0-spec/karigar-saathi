@@ -4,6 +4,7 @@ from fastapi import Request
 
 from app.accounts.service import AccountService
 from app.core.config import Settings
+from app.documents.service import DocumentService
 from app.engine.rulebook import Rulebook
 from app.policy import PolicyService
 from app.services.conversation_service import ConversationService
@@ -25,6 +26,10 @@ def get_conversation_service(request: Request) -> ConversationService:
 
 def get_speech_service(request: Request) -> SpeechService:
     return request.app.state.speech
+
+
+def get_document_service(request: Request) -> DocumentService:
+    return request.app.state.documents
 
 
 def get_synthesis_service(request: Request) -> SynthesisService:

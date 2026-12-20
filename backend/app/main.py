@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import secrets
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import timedelta
 
@@ -18,6 +18,7 @@ from app.api.router import api_router
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.core.rate_limit import TokenBucketLimiter
+from app.documents.service import DocumentService, build_document_service
 from app.engine.rulebook import load_rulebook
 from app.extraction import RuleBasedExtractor
 from app.policy import PolicyService
@@ -75,6 +76,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         SessionStore(ttl=timedelta(minutes=settings.session_ttl_minutes), max_sessions=settings.max_sessions),
         max_turns=settings.max_turns_per_session,
         understanding=build_understanding(settings, app.state.rulebook),
+        max_documents=settings.documents_per_session,
+    )
+    factory = getattr(app.state, "documents_factory", None)
+    app.state.documents = (
+        factory(app.state.conversations)
+        if factory
+        else build_document_service(settings, app.state.conversations, app.state.rulebook)
     )
     store = build_account_store(settings)
     app.state.accounts = AccountService(store, build_signer(settings), app.state.conversations, utc_now)
@@ -107,6 +115,7 @@ def create_app(
     *,
     speech: SpeechService | None = None,
     synthesis: SynthesisService | None = None,
+    documents: Callable[[ConversationService], DocumentService] | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     prefix = settings.api_prefix
@@ -125,11 +134,12 @@ def create_app(
     app.state.settings = settings
     app.state.speech_override = speech
     app.state.synthesis_override = synthesis
+    app.state.documents_factory = documents
     app.add_middleware(
         BodySizeLimitMiddleware,
         max_bytes=settings.max_request_bytes,
-        upload_max_bytes=settings.max_audio_bytes + 65_536,
-        upload_suffixes=("/voice",),
+        upload_max_bytes=max(settings.max_audio_bytes, settings.document_max_bytes) + 65_536,
+        upload_suffixes=("/voice", "/documents"),
     )
     app.add_middleware(
         RateLimitMiddleware,

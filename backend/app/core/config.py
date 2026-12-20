@@ -47,6 +47,14 @@ class Settings(BaseSettings):
     max_audio_bytes: int = Field(default=5_242_880, ge=10_000)
     max_audio_seconds: int = Field(default=30, ge=5, le=120)
 
+    ocr_enabled: bool = True
+    ocr_languages: str = "eng+hin"
+    ocr_timeout_seconds: int = Field(default=30, ge=5, le=120)
+    ocr_max_concurrent: int = Field(default=2, ge=1, le=8)
+    document_max_bytes: int = Field(default=8_000_000, ge=100_000, le=20_000_000)
+    document_max_pages: int = Field(default=3, ge=1, le=10)
+    documents_per_session: int = Field(default=12, ge=1, le=50)
+
     tts_enabled: bool = True
     tts_model: str = "gemini-3.8-flash-lite-tts"
     tts_voice: str = "Kore"

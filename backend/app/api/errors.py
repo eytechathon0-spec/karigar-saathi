@@ -12,6 +12,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.accounts.errors import AccountError
 from app.core.errors import AppError
+from app.documents.errors import DocumentError
 from app.domain.catalog import FactValidationError
 
 logger = logging.getLogger("karigar_saathi.errors")
@@ -45,6 +46,10 @@ async def _account_error(request: Request, exc: AccountError) -> JSONResponse:
     return error_response(request, exc.status_code, exc.code, exc.message, headers=headers)
 
 
+async def _document_error(request: Request, exc: DocumentError) -> JSONResponse:
+    return error_response(request, exc.status_code, exc.code, exc.message)
+
+
 async def _fact_error(request: Request, exc: FactValidationError) -> JSONResponse:
     return error_response(request, 422, "invalid_fact", str(exc))
 
@@ -72,6 +77,7 @@ async def _unhandled_error(request: Request, exc: Exception) -> JSONResponse:
 def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AppError, _app_error)
     app.add_exception_handler(AccountError, _account_error)
+    app.add_exception_handler(DocumentError, _document_error)
     app.add_exception_handler(FactValidationError, _fact_error)
     app.add_exception_handler(RequestValidationError, _validation_error)
     app.add_exception_handler(StarletteHTTPException, _http_error)

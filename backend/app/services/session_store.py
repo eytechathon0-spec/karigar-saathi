@@ -10,6 +10,7 @@ from app.core.errors import NotFoundError, ServiceUnavailableError
 from app.domain.decision import GSTDecision
 from app.domain.facts import FactSheet
 from app.schemas.conversation import TurnSummary
+from app.schemas.documents import DocumentView
 
 Clock = Callable[[], datetime]
 
@@ -26,6 +27,7 @@ class ConversationSession:
     sheet: FactSheet = field(default_factory=FactSheet)
     turns: list[TurnSummary] = field(default_factory=list)
     decision: GSTDecision | None = None
+    documents: list[DocumentView] = field(default_factory=list)
     lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def next_turn_id(self) -> int:

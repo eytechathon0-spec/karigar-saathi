@@ -1,0 +1,147 @@
+version: "2026.12.20"
+last_reviewed: 2026-12-20
+constitution: proprietorship
+description: >-
+  Documents for FORM GST REG-01 filed by a proprietor, from the constitution-wise checklist
+  (Annexure II) and the list of proofs of the principal place of business (Annexure III) in
+  CBIC Circular No. 257/03/2026-GST. Officers are told not to ask for documents outside this list.
+
+sources:
+  circular_257: &src_257
+    document_title: "CBIC Circular No. 257/03/2026-GST: guidelines for GST registration applicants"
+    notification: "Circular No. 257/03/2026-GST dated 26 October 2026"
+    clause: "Annexure II: checklist for a proprietorship"
+    page: null
+    effective_date: 2026-10-26
+    source_url: "https://thetaxtalk.com/wp-content/uploads/2026/10/Circulars-dated-26.10.2026-257-264.pdf"
+    source_kind: secondary
+  rule8: &src_rule8
+    document_title: "GSTN advisory: GST registration process under Rule 8 of the CGST Rules"
+    notification: "Rule 8, CGST Rules, 2017"
+    clause: "Rule 8(4A): Aadhaar authentication or photo capture and document verification"
+    page: null
+    effective_date: 2025-02-12
+    source_url: "https://www.mahagst.gov.in/public/uploads/gstnadvisory/1760597425_330%20Advisory%20for%20GST%20Registration%20Process%20(Rule%208%20of%20CGST%20Rules,%202017).pdf"
+    source_kind: official
+
+items:
+  - id: PAN
+    title: "PAN of the proprietor"
+    need: required
+    accepts: [pan_card]
+    detail: "The proprietor's own PAN. Part A of the application is checked against it."
+    citation:
+      <<: *src_257
+      clause: "Annexure II: PAN of Proprietor"
+
+  - id: PHOTO
+    title: "Recent colour photograph of the proprietor"
+    need: keep_ready
+    accepts: []
+    detail: >-
+      Full front face, clear and recent. Not a group photo, and not cut out of a PAN card, Aadhaar
+      or passport. You upload it on the portal.
+    citation:
+      <<: *src_257
+      clause: "Paras 3.4.2 and 3.4.3: photograph of the proprietor"
+
+  - id: PPOB_UNKNOWN
+    title: "Proof of your place of business"
+    need: required
+    when: {premises_status: null}
+    accepts: [utility_bill, property_tax, rent_agreement, rent_undertaking, consent_letter]
+    detail: >-
+      Tell us whether you own the premises, rent them, or use them with the owner's consent.
+      The documents are different for each.
+    citation:
+      <<: *src_257
+      clause: "Para 3.8 and Annexure III: proof of principal place of business"
+
+  - id: PPOB_OWNED
+    title: "Proof that the premises are yours"
+    need: required
+    when: {premises_status: [owned]}
+    accepts: [utility_bill, property_tax]
+    detail: >-
+      Any one, in your name: latest property tax receipt, municipal khata, latest electricity bill or
+      latest water bill. The address must match the address in your application.
+    citation:
+      <<: *src_257
+      clause: "Para 3.8.2.2 and Annexure III: owned premises"
+
+  - id: PPOB_RENT_AGREEMENT
+    title: "Rent or lease agreement"
+    need: required
+    when: {premises_status: [rented]}
+    accepts: [rent_agreement, rent_undertaking]
+    detail: >-
+      A registered agreement where registration is compulsory. If there is no agreement at all, an
+      undertaking in the Annexure V format instead.
+    citation:
+      <<: *src_257
+      clause: "Para 3.8.3 and Annexure V: rented or leased premises"
+
+  - id: PPOB_RENT_OWNERSHIP
+    title: "Ownership document for the rented premises"
+    need: required
+    when: {premises_status: [rented]}
+    accepts: [utility_bill, property_tax]
+    detail: >-
+      One document in the landlord's name (latest property tax receipt, municipal khata, electricity
+      or water bill), or your own latest electricity or water bill showing the full address.
+    citation:
+      <<: *src_257
+      clause: "Para 3.8.3(a): document of the lessor, or the tenant's latest utility bill"
+
+  - id: PPOB_CONSENT_LETTER
+    title: "Consent letter from the owner (Annexure VI)"
+    need: required
+    when: {premises_status: [consent, shared]}
+    accepts: [consent_letter]
+    detail: >-
+      On plain paper in the Annexure VI format, signed by the owner (every co-owner if there are
+      several), describing the part of the premises you use.
+    citation:
+      <<: *src_257
+      clause: "Para 3.8.4 and Annexure VI: premises used with the owner's consent"
+
+  - id: PPOB_CONSENT_OWNERSHIP
+    title: "Ownership document in the owner's name"
+    need: required
+    when: {premises_status: [consent, shared]}
+    accepts: [utility_bill, property_tax]
+    detail: "Latest property tax receipt, municipal khata, electricity or water bill in the consenting owner's name."
+    citation:
+      <<: *src_257
+      clause: "Para 3.8.4: ownership document of the consenter"
+
+  - id: BANK
+    title: "Bank account proof"
+    need: later
+    accepts: [bank_proof]
+    detail: >-
+      Optional when you apply. Needed within 30 days of registration or before your first GSTR-1,
+      whichever is earlier: passbook first page, a statement page or a cancelled cheque, in your
+      name and on your PAN.
+    citation:
+      <<: *src_257
+      clause: "Para 3.11 and Rule 10A: bank account details"
+
+  - id: AADHAAR_AUTH
+    title: "Aadhaar authentication"
+    need: not_uploaded
+    accepts: []
+    detail: >-
+      Aadhaar is not uploaded. After you file, you get an OTP link for Aadhaar authentication, or a
+      link to book biometric verification at a GST Suvidha Kendra.
+    citation:
+      <<: *src_rule8
+
+  - id: TURNOVER_RECORDS
+    title: "Sales register or bills for the last year"
+    need: optional
+    accepts: [sales_register]
+    detail: >-
+      Not a GST application document. Uploading it lets Karigar Saathi check the turnover you told
+      us against your records.
+    citation: null

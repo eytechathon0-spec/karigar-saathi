@@ -38,6 +38,24 @@ def format_inr(amount: int | float | None) -> str:
     return f"₹{_indian_grouping(int(value.to_integral_value(rounding=ROUND_HALF_UP)))}"
 
 
+def format_inr_exact(amount: int) -> str:
+    return f"₹{_indian_grouping(int(amount))}"
+
+
+def display_value(kind: str, value: Any) -> str:
+    if value is None:
+        return UNKNOWN_TEXT
+    if isinstance(value, bool):
+        return "Yes" if value else "No"
+    if kind == "money" and isinstance(value, int | float):
+        return format_inr_exact(int(value))
+    if kind == "percentage" and isinstance(value, int | float):
+        return f"{value:g}%"
+    if isinstance(value, list | tuple):
+        return ", ".join(str(item) for item in value)
+    return str(value).replace("_", " ")
+
+
 class _TemplateValues(dict):
     def __missing__(self, key: str) -> str:
         return UNKNOWN_TEXT

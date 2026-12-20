@@ -3,8 +3,9 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
-from app.core.errors import UnprocessableError
+from app.core.errors import NotFoundError, UnprocessableError
 from app.core.redaction import redact_text
+from app.documents.checklist import ChecklistEvaluator, UploadedDocument, load_checklist
 from app.domain.catalog import FACT_CATALOG, FactName, FactValidationError, fact_spec
 from app.domain.decision import ConflictObservation
 from app.domain.facts import FactRecord, FactSheet, FactStatus, SourceType
@@ -27,6 +28,7 @@ from app.schemas.conversation import (
     TurnSummary,
     UnderstandingMeta,
 )
+from app.schemas.documents import DocumentView
 from app.schemas.gst import ObservationInput
 from app.services.session_store import ConversationSession, SessionStore
 from app.understanding import HybridExtractor, Understanding
@@ -50,11 +52,15 @@ class ConversationService:
         *,
         max_turns: int = 200,
         understanding: HybridExtractor | None = None,
+        checklist: ChecklistEvaluator | None = None,
+        max_documents: int = 12,
         today: Any = india_today,
     ) -> None:
         self.rulebook = rulebook
         self.store = store
         self.max_turns = max_turns
+        self.checklist = checklist or ChecklistEvaluator(load_checklist())
+        self.max_documents = max_documents
         self.understanding = understanding or HybridExtractor(RuleBasedExtractor(rulebook), None, "off")
         self._today = today
 
@@ -192,6 +198,72 @@ class ConversationService:
             )
             return self._finish(session, turn)
 
+    def attach_document(self, session_id: str, document: DocumentView) -> SessionView:
+        session = self.store.get(session_id)
+        with session.lock:
+            if len(session.documents) >= self.max_documents:
+                raise UnprocessableError(f"An assessment can hold at most {self.max_documents} documents.")
+            session.documents.append(document)
+            self.store.touch(session)
+            return self._view(session)
+
+    def apply_document(self, session_id: str, document_id: str, facts: list[FactName] | None) -> TurnResponse:
+        session = self.store.get(session_id)
+        with session.lock:
+            self._guard_turns(session)
+            document = self._document(session, document_id)
+            wanted = set(facts) if facts is not None else None
+            captured: list[CapturedFact] = []
+            rejected: list[RejectedFact] = []
+            updated = []
+            for item in document.facts:
+                selected = not item.applied and (wanted is None or item.fact in wanted)
+                if selected:
+                    try:
+                        record = session.sheet.observe(
+                            item.fact,
+                            item.value,
+                            source_type=SourceType.DOCUMENT,
+                            source_reference=f"document:{document.id}",
+                            original_statement=redact_text(f"{document.label}: {item.evidence}"),
+                            confidence=item.confidence,
+                        )
+                    except FactValidationError as exc:
+                        rejected.append(RejectedFact(fact=item.fact, reason=str(exc)))
+                    else:
+                        captured.append(_captured(record, "document"))
+                        item = item.model_copy(update={"applied": True})
+                updated.append(item)
+            if not captured and not rejected:
+                raise UnprocessableError("There is nothing new to add from this document.")
+            index = session.documents.index(document)
+            session.documents[index] = document.model_copy(update={"facts": updated})
+            turn = TurnSummary(
+                id=session.next_turn_id(),
+                kind=TurnKind.DOCUMENT,
+                document_id=document.id,
+                text=document.label,
+                captured=captured,
+                rejected=rejected,
+                understood=bool(captured),
+                at=self.store.now(),
+            )
+            return self._finish(session, turn)
+
+    def discard_document(self, session_id: str, document_id: str) -> SessionView:
+        session = self.store.get(session_id)
+        with session.lock:
+            session.documents.remove(self._document(session, document_id))
+            self.store.touch(session)
+            return self._view(session)
+
+    @staticmethod
+    def _document(session: ConversationSession, document_id: str) -> DocumentView:
+        for document in session.documents:
+            if document.id == document_id:
+                return document
+        raise NotFoundError("Document not found in this assessment.")
+
     def catalog(self) -> FactCatalog:
         return FactCatalog(
             facts=[
@@ -315,6 +387,15 @@ class ConversationService:
             decision=decision,
             question=self._question(session),
             turns=list(session.turns),
+            documents=list(session.documents),
+            checklist=self.checklist.evaluate(
+                session.sheet,
+                decision,
+                [
+                    UploadedDocument(id=document.id, document_type=document.document_type, status=document.status)
+                    for document in session.documents
+                ],
+            ),
         )
 
 

@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.domain.catalog import FactKind, FactName
 from app.domain.decision import ConflictObservation, GSTDecision
 from app.domain.facts import FactStatus, SourceType
+from app.schemas.documents import DocumentChecklist, DocumentView
 
 DRAFT_NOTICE = "DRAFT ONLY – NOT SUBMITTED TO ANY GOVERNMENT PORTAL"
 
@@ -23,6 +24,7 @@ class TurnKind(StrEnum):
     ANSWER = "answer"
     EDIT = "edit"
     OBSERVATION = "observation"
+    DOCUMENT = "document"
 
 
 class MessageRequest(BaseModel):
@@ -105,6 +107,7 @@ class TurnSummary(BaseModel):
     text: str | None = None
     speech: SpeechMeta | None = None
     understanding: UnderstandingMeta | None = None
+    document_id: str | None = None
     captured: list[CapturedFact] = Field(default_factory=list)
     rejected: list[RejectedFact] = Field(default_factory=list)
     understood: bool
@@ -154,10 +157,17 @@ class SessionView(BaseModel):
     decision: GSTDecision
     question: QuestionPrompt | None
     turns: list[TurnSummary]
+    documents: list[DocumentView] = Field(default_factory=list)
+    checklist: DocumentChecklist | None = None
 
 
 class TurnResponse(BaseModel):
     turn: TurnSummary
+    session: SessionView
+
+
+class DocumentUploadResponse(BaseModel):
+    document: DocumentView
     session: SessionView
 
 
