@@ -578,10 +578,64 @@ Frontend: `VITE_API_BASE_URL` (default `/api`). Secrets are never read by the fr
 
 ## Deployment
 
-- Backend: `backend/Dockerfile` builds a Hugging Face Spaces (Docker) image listening on port 7860.
-  It runs migrations on start. Set secrets in the Space settings.
-- Frontend: deploy `frontend/` to Vercel and set `VITE_API_BASE_URL` to the backend URL plus `/api`.
-- CI: `.github/workflows/ci.yml` lints and tests the backend, builds the frontend and builds the image.
+Everything below runs on free tiers: the backend on Hugging Face Spaces (Docker, with Tesseract for
+document reading), the frontend on Vercel and, optionally, the database on Supabase.
+
+### 1. Database (optional, recommended)
+
+Without a database URL the backend uses SQLite inside the Space, which is wiped whenever the Space
+restarts, so accounts and saved assessments are lost. To keep them:
+
+1. Create a free project at <https://supabase.com>.
+2. Open **Connect**, choose the **Session pooler** connection string (the direct one needs IPv6, which
+   Spaces does not have) and replace `[YOUR-PASSWORD]` with the database password.
+3. Use it as `KS_DATABASE_URL`. A plain `postgresql://` URL is converted to the installed driver
+   automatically, and the tables are created by the migrations when the Space starts.
+
+### 2. Backend on Hugging Face Spaces
+
+1. Create a Space at <https://huggingface.co/new-space>: SDK **Docker**, template **Blank**, hardware
+   **CPU basic (free)**. Its address will be `https://<user>-<space>.hf.space`.
+2. In the Space, open **Settings → Variables and secrets** and add these as **secrets**:
+
+   | Secret | Value |
+   | --- | --- |
+   | `KS_ENVIRONMENT` | `production` |
+   | `KS_JWT_SECRET` | 32+ random characters: `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
+   | `KS_CORS_ORIGINS` | The Vercel address from step 3, for example `https://karigar-saathi.vercel.app` |
+   | `KS_DATABASE_URL` | The Supabase string from step 1 (leave out to use SQLite) |
+   | `KS_GEMINI_API_KEY`, `KS_GROQ_API_KEY` | Understanding, Whisper and read-aloud |
+   | `KS_BHASHINI_USER_ID`, `KS_BHASHINI_API_KEY` or `KS_BHASHINI_INFERENCE_KEY` | Bhashini voice |
+
+3. Send the code. Automatic: create a **write** token at <https://huggingface.co/settings/tokens>, then
+   in the GitHub repository open **Settings → Secrets and variables → Actions** and add the secret
+   `HF_TOKEN` (the token) and the variable `HF_SPACE` (for example `eytechathon0/karigar-saathi-api`).
+   Every push to `main` that passes CI now updates the Space; run **Deploy backend to Hugging Face**
+   from the Actions tab for the first deploy. Manual alternative from the repository root:
+
+   ```bash
+   git subtree split --prefix backend -b space
+   git push --force https://<user>:<token>@huggingface.co/spaces/<user>/<space> space:main
+   ```
+
+4. The first build takes a few minutes. When the Space shows **Running**, open
+   `https://<user>-<space>.hf.space/api/health`. A free Space sleeps after two days without visits and
+   wakes on the next request, which takes about a minute, so open it before a demo.
+
+### 3. Frontend on Vercel
+
+1. At <https://vercel.com/new>, import the GitHub repository and set **Root Directory** to `frontend`.
+   Vercel detects Vite from `frontend/vercel.json`.
+2. Add the environment variable `VITE_API_BASE_URL` = `https://<user>-<space>.hf.space/api`.
+3. Deploy. If the Vercel address differs from the one you gave `KS_CORS_ORIGINS`, update that secret;
+   the Space restarts by itself. Several addresses can be listed, separated by commas.
+
+### Checks after deploying
+
+- `/api/health` shows the database and ruleset; `/api/speech/status` shows the voice providers and
+  `/api/documents/status` shows `"available": true` (Tesseract is in the image).
+- The site loads, a typed answer gets a reply, and the browser console shows no CORS errors.
+- CI (`.github/workflows/ci.yml`) lints and tests the backend, builds the frontend and builds the image.
 
 ## Known limitations
 

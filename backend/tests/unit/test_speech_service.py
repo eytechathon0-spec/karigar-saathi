@@ -152,6 +152,16 @@ def test_bhashini_comes_first_with_groq_as_fallback() -> None:
     assert "ulca" not in repr(settings) and "groq-key" not in repr(settings)
 
 
+def test_postgres_urls_use_the_installed_driver() -> None:
+    config = pytest.importorskip("app.core.config")
+    Settings = config.Settings
+    for raw in ("postgresql://u:p@host:5432/postgres", "postgres://u:p@host:5432/postgres"):
+        assert Settings(_env_file=None, database_url=raw).database_url == "postgresql+psycopg://u:p@host:5432/postgres"
+    kept = "postgresql+psycopg://u:p@host/db"
+    assert Settings(_env_file=None, database_url=kept).database_url == kept
+    assert Settings(_env_file=None, database_url="sqlite:///x.db").database_url == "sqlite:///x.db"
+
+
 def test_speech_confidence_caps_fact_confidence(rulebook) -> None:
     conversations = ConversationService(
         rulebook, SessionStore(ttl=timedelta(minutes=5), max_sessions=2), today=lambda: AS_OF
