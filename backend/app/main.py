@@ -15,6 +15,7 @@ from app.accounts.store import AccountStore, InMemoryAccountStore
 from app.api.errors import register_exception_handlers
 from app.api.middleware import BodySizeLimitMiddleware, RateLimitMiddleware, RequestContextMiddleware
 from app.api.router import api_router
+from app.application import ApplicationService
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
 from app.core.rate_limit import TokenBucketLimiter
@@ -77,6 +78,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         max_turns=settings.max_turns_per_session,
         understanding=build_understanding(settings, app.state.rulebook),
         max_documents=settings.documents_per_session,
+    )
+    app.state.applications = ApplicationService(
+        app.state.conversations.store, list(app.state.rulebook.states.canonical), india_today
     )
     factory = getattr(app.state, "documents_factory", None)
     app.state.documents = (

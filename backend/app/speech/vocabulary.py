@@ -96,3 +96,26 @@ def domain_prompt(ui_language: str, expected: str | None = None) -> str:
 
 def is_hallucination(text: str) -> bool:
     return " ".join(text.casefold().split()) in HALLUCINATIONS
+
+
+_FIELD_PROMPTS = {
+    "pan": "PAN: A B C P K 1 2 3 4 F. ABCPK1234F.",
+    "ifsc": "IFSC: S B I N 0 0 0 1 2 3 4. SBIN0001234.",
+    "email": "ramesh.kumar@gmail.com, sunita123@yahoo.in, at the rate, dot com.",
+    "mobile": "9 8 7 6 5 4 3 2 1 0. 98765 43210.",
+    "pin": "2 4 4 0 0 1. 244001.",
+    "aadhaar_last4": "4 3 2 1.",
+    "account_last4": "5 6 7 8.",
+    "landline": "0591 2412345.",
+    "hsn": "7418, 741810, 9403.",
+    "hsn_list": "7418, 9403, 6913.",
+    "sac": "9988, 998898.",
+    "date": "15 August 2019, 01/04/2024.",
+    "birth_date": "12 March 1985, 05/11/1990.",
+    "name": "Ramesh Kumar Agarwal, Mohammad Arif, Sunita Devi.",
+    "text": "House No. 12, Civil Lines, Moradabad, Peetal Nagri, Gali No. 3.",
+}
+
+
+def field_prompt(kind: str) -> str | None:
+    return _FIELD_PROMPTS.get(kind)

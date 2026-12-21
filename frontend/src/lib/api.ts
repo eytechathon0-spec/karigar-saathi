@@ -1,4 +1,7 @@
 import type {
+  ApplicationUpdateResponse,
+  ApplicationValue,
+  ApplicationView,
   AssessmentSummary,
   AuthResponse,
   DocumentReadStatus,
@@ -15,6 +18,7 @@ import type {
   SessionView,
   SimulationResult,
   SpeechStatus,
+  SpokenFieldValue,
   TurnResponse,
   UnderstandingStatus,
   UserView,
@@ -297,4 +301,55 @@ export async function downloadReadinessPack(id: string): Promise<{ blob: Blob; f
   const disposition = response.headers.get("content-disposition") ?? "";
   const match = /filename="([^"]+)"/.exec(disposition);
   return { blob: await response.blob(), fileName: match?.[1] ?? "karigar-saathi-draft.pdf" };
+}
+
+export function fetchApplication(id: string, signal?: AbortSignal): Promise<ApplicationView> {
+  return request<ApplicationView>(`/sessions/${encodeURIComponent(id)}/application`, {}, signal);
+}
+
+export function saveApplication(
+  id: string,
+  values: Record<string, ApplicationValue>,
+  spoken: string[],
+): Promise<ApplicationUpdateResponse> {
+  return request<ApplicationUpdateResponse>(`/sessions/${encodeURIComponent(id)}/application`, {
+    method: "PUT",
+    body: JSON.stringify({ values, spoken }),
+  });
+}
+
+export function speakApplicationField(
+  id: string,
+  field: string,
+  audio: Blob,
+  language: string,
+): Promise<SpokenFieldValue> {
+  const form = new FormData();
+  form.append("audio", audio, audioFilename(audio.type));
+  form.append("language", language);
+  return request<SpokenFieldValue>(
+    `/sessions/${encodeURIComponent(id)}/application/${encodeURIComponent(field)}/voice`,
+    { method: "POST", body: form },
+    undefined,
+    VOICE_TIMEOUT_MS,
+  );
+}
+
+export function heardApplicationField(id: string, field: string, transcript: string): Promise<SpokenFieldValue> {
+  return request<SpokenFieldValue>(
+    `/sessions/${encodeURIComponent(id)}/application/${encodeURIComponent(field)}/heard`,
+    { method: "POST", body: JSON.stringify({ transcript }) },
+  );
+}
+
+export async function downloadApplication(id: string): Promise<{ blob: Blob; fileName: string }> {
+  const response = await fetch(`${apiBaseUrl}/sessions/${encodeURIComponent(id)}/application.pdf`, {
+    headers: { Accept: "application/pdf" },
+  });
+  if (!response.ok) {
+    throw new ApiError(response.status, "application_failed", response.statusText);
+  }
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const match = /filename="([^"]+)"/.exec(disposition);
+  return { blob: await response.blob(), fileName: match?.[1] ?? "karigar-saathi-reg01-draft.pdf" };
 }

@@ -36,3 +36,8 @@ class ServiceUnavailableError(AppError):
 class UnprocessableError(AppError):
     status_code = 422
     code = "unprocessable"
+
+
+class ConflictError(AppError):
+    status_code = 409
+    code = "conflict"

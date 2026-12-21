@@ -1,0 +1,474 @@
+version: "2026.12.21"
+last_reviewed: 2026-12-21
+form: "FORM GST REG-01"
+constitution: proprietorship
+description: >-
+  Every detail a proprietor enters in FORM GST REG-01, in the order of the GST portal tabs.
+  Field list from the statutory form in the CGST Rules, 2017 (Part B, Forms) and the GST portal
+  user manual for a new registration of a normal taxpayer. This is a mock draft: nothing is
+  submitted, and the applicant fills and signs the real form on the GST portal.
+
+sources:
+  portal_manual:
+    title: "GST portal user manual: Apply for Registration (Normal Taxpayer)"
+    clause: "Part A and Part B tabs"
+    url: "https://tutorial.gst.gov.in/userguide/registration/Apply_for_Registration_Normal_Taxpayer.htm"
+    kind: official
+  cgst_forms:
+    title: "CGST Rules, 2017, Part B (Forms): FORM GST REG-01"
+    clause: "Application for registration under Section 25(1)"
+    url: "https://cbic-gst.gov.in/pdf/01072020_CGST-Rules-2017-Part-B-Forms.pdf"
+    kind: official
+  rule_10a:
+    title: "Rule 10A, CGST Rules, 2017"
+    clause: "Bank account details after grant of registration"
+    url: "https://cbic-gst.gov.in/gst-registration-rules.html"
+    kind: official
+  sac_scheme:
+    title: "Notification 11/2017-Central Tax (Rate), Annexure: scheme of classification of services"
+    clause: "Heading 9988: manufacturing services on physical inputs owned by others"
+    url: "https://cbic-gst.gov.in/pdf/notfctn-11-central-tax-rate.pdf"
+    kind: official
+
+electricity_number_states:
+  - Andhra Pradesh
+  - Assam
+  - Gujarat
+  - Odisha
+  - Rajasthan
+  - Maharashtra
+  - Madhya Pradesh
+
+sections:
+  - id: part_a
+    title: "Part A: basic details"
+    form_ref: "Part A"
+    fields:
+      - id: legal_name
+        label: "Legal name of the business (as in PAN)"
+        kind: name
+        required: true
+        prefill: {fact: owner_name}
+        note: "For a proprietorship this is your own name exactly as printed on your PAN card."
+        source: portal_manual
+      - id: pan
+        label: "PAN of the proprietor"
+        kind: pan
+        required: true
+        sensitive: true
+        note: "Ten characters. The fourth letter is P for an individual."
+        source: portal_manual
+      - id: state
+        label: "State / Union Territory"
+        kind: fixed
+        derive: state
+        source: portal_manual
+      - id: district
+        label: "District"
+        kind: text
+        required: true
+        prefill: {fact: district}
+        source: portal_manual
+      - id: email
+        label: "Email address of the proprietor"
+        kind: email
+        required: true
+        note: "An OTP is sent to this email on the portal."
+        source: portal_manual
+      - id: mobile
+        label: "Mobile number of the proprietor"
+        kind: mobile
+        required: true
+        note: "An OTP is sent to this number on the portal."
+        source: portal_manual
+
+  - id: business
+    title: "Business details"
+    form_ref: "Part B: Business Details"
+    fields:
+      - id: trade_name
+        label: "Trade name"
+        kind: text
+        required: true
+        prefill: {fact: business_name}
+        note: "The name your shop or workshop is known by. If you have none, use your own name."
+        source: portal_manual
+      - id: constitution
+        label: "Constitution of business"
+        kind: fixed
+        derive: constitution
+        source: portal_manual
+      - id: composition
+        label: "Option for composition"
+        kind: option
+        option_id: COMPOSITION
+        required: true
+        source: portal_manual
+      - id: rule_14a
+        label: "Option for registration under Rule 14A"
+        kind: option
+        option_id: RULE_14A
+        required: true
+        note: "Rule 14A needs Aadhaar authentication."
+        source: portal_manual
+      - id: reason
+        label: "Reason to obtain registration"
+        kind: choice
+        required: true
+        prefill: {derive: reason}
+        options:
+          - {value: crossing_threshold, label: "Crossing the threshold"}
+          - {value: inter_state_supply, label: "Inter-State supply"}
+          - {value: ecommerce, label: "Selling through an e-commerce portal"}
+          - {value: voluntary, label: "Voluntary basis"}
+          - {value: others, label: "Others"}
+        source: cgst_forms
+      - id: commencement_date
+        label: "Date of commencement of business"
+        kind: date
+        required: true
+        source: portal_manual
+      - id: liability_date
+        label: "Date on which liability to register arose"
+        kind: date
+        required: true
+        note: "The day your sales crossed the limit, or the day you first sold to another State."
+        source: portal_manual
+      - id: existing_registrations
+        label: "Other registrations you already hold"
+        kind: text
+        required: false
+        note: "Type and number, for example a Shops and Establishment licence or Professional Tax."
+        source: portal_manual
+
+  - id: proprietor
+    title: "About you (proprietor)"
+    form_ref: "Part B: Promoter / Partners"
+    fields:
+      - id: first_name
+        label: "First name"
+        kind: name
+        required: true
+        prefill: {derive: first_name}
+        source: cgst_forms
+      - id: middle_name
+        label: "Middle name"
+        kind: name
+        required: false
+        prefill: {derive: middle_name}
+        source: cgst_forms
+      - id: last_name
+        label: "Last name"
+        kind: name
+        required: false
+        prefill: {derive: last_name}
+        source: cgst_forms
+      - id: father_name
+        label: "Name of father"
+        kind: name
+        required: true
+        source: cgst_forms
+      - id: date_of_birth
+        label: "Date of birth"
+        kind: birth_date
+        required: true
+        source: cgst_forms
+      - id: gender
+        label: "Gender"
+        kind: choice
+        required: true
+        options:
+          - {value: male, label: "Male"}
+          - {value: female, label: "Female"}
+          - {value: other, label: "Other"}
+        source: cgst_forms
+      - id: designation
+        label: "Designation / status"
+        kind: fixed
+        derive: designation
+        source: portal_manual
+      - id: citizen
+        label: "Are you a citizen of India?"
+        kind: yesno
+        required: true
+        prefill: {default: "yes"}
+        source: cgst_forms
+      - id: passport
+        label: "Passport number"
+        kind: text
+        required: true
+        show_when: {field: citizen, equals: "no"}
+        source: cgst_forms
+      - id: aadhaar_last4
+        label: "Aadhaar number (last 4 digits only)"
+        kind: aadhaar_last4
+        required: true
+        sensitive: true
+        note: "Only the last 4 digits are kept here. Type the full number yourself on the GST portal."
+        source: portal_manual
+      - id: res_building
+        label: "Home: house / flat / building number"
+        kind: text
+        required: true
+        source: cgst_forms
+      - id: res_floor
+        label: "Home: floor"
+        kind: text
+        required: false
+        source: cgst_forms
+      - id: res_premises
+        label: "Home: name of building"
+        kind: text
+        required: false
+        source: cgst_forms
+      - id: res_road
+        label: "Home: road / street"
+        kind: text
+        required: false
+        source: cgst_forms
+      - id: res_locality
+        label: "Home: city / town / locality / village"
+        kind: text
+        required: true
+        source: cgst_forms
+      - id: res_district
+        label: "Home: district"
+        kind: text
+        required: true
+        prefill: {fact: district}
+        source: cgst_forms
+      - id: res_state
+        label: "Home: State"
+        kind: state
+        required: true
+        prefill: {fact: state}
+        source: cgst_forms
+      - id: res_pin
+        label: "Home: PIN code"
+        kind: pin
+        required: true
+        source: cgst_forms
+      - id: also_signatory
+        label: "Also the authorised signatory"
+        kind: fixed
+        derive: signatory
+        source: portal_manual
+
+  - id: place
+    title: "Principal place of business"
+    form_ref: "Part B: Principal Place of Business"
+    fields:
+      - id: ppob_building
+        label: "Workplace: shop / building / plot number"
+        kind: text
+        required: true
+        source: cgst_forms
+      - id: ppob_floor
+        label: "Workplace: floor"
+        kind: text
+        required: false
+        source: cgst_forms
+      - id: ppob_premises
+        label: "Workplace: name of building or market"
+        kind: text
+        required: false
+        source: cgst_forms
+      - id: ppob_road
+        label: "Workplace: road / street"
+        kind: text
+        required: false
+        source: cgst_forms
+      - id: ppob_locality
+        label: "Workplace: city / town / locality / village"
+        kind: text
+        required: true
+        source: cgst_forms
+      - id: ppob_district
+        label: "Workplace: district"
+        kind: fixed
+        derive: district
+        source: portal_manual
+      - id: ppob_pin
+        label: "Workplace: PIN code"
+        kind: pin
+        required: true
+        prefill: {document: pin_code}
+        source: cgst_forms
+      - id: business_email
+        label: "Office email"
+        kind: email
+        required: false
+        prefill: {field: email}
+        source: cgst_forms
+      - id: business_mobile
+        label: "Office mobile number"
+        kind: mobile
+        required: false
+        prefill: {field: mobile}
+        source: cgst_forms
+      - id: office_phone
+        label: "Office landline with STD code"
+        kind: landline
+        required: false
+        source: cgst_forms
+      - id: possession
+        label: "Nature of possession of premises"
+        kind: choice
+        required: true
+        prefill: {fact: premises_status, map: {owned: own, rented: rented, consent: consent, shared: shared}}
+        options:
+          - {value: own, label: "Own"}
+          - {value: leased, label: "Leased"}
+          - {value: rented, label: "Rented"}
+          - {value: consent, label: "Consent"}
+          - {value: shared, label: "Shared"}
+          - {value: others, label: "Others"}
+        source: cgst_forms
+      - id: activities
+        label: "Business activity at these premises"
+        kind: multi
+        required: true
+        prefill: {derive: activities}
+        options:
+          - {value: factory, label: "Factory / Manufacturing"}
+          - {value: wholesale, label: "Wholesale business"}
+          - {value: retail, label: "Retail business"}
+          - {value: warehouse, label: "Warehouse / Depot"}
+          - {value: services, label: "Supplier of services"}
+          - {value: office, label: "Office / Sale office"}
+          - {value: works_contract, label: "Works contract"}
+          - {value: export, label: "Export"}
+          - {value: import, label: "Import"}
+          - {value: others, label: "Others"}
+        source: cgst_forms
+      - id: additional_places
+        label: "Do you have other places of business?"
+        kind: yesno
+        required: true
+        prefill: {default: "no"}
+        source: portal_manual
+      - id: additional_places_detail
+        label: "Addresses of the other places"
+        kind: text
+        required: true
+        show_when: {field: additional_places, equals: "yes"}
+        source: portal_manual
+
+  - id: goods
+    title: "Goods and services"
+    form_ref: "Part B: Goods and Services"
+    fields:
+      - id: hsn_main
+        label: "HSN code of your main goods"
+        kind: hsn
+        required: true
+        show_when: {fact: supply_category, not_in: [services, job_work]}
+        prefill: {fact: hsn_code}
+        note: "The portal accepts up to 5 goods. Search by the first four digits."
+        source: portal_manual
+      - id: goods_description
+        label: "Description of your main goods"
+        kind: text
+        required: true
+        show_when: {fact: supply_category, not_in: [services, job_work]}
+        prefill: {fact: product_category}
+        source: portal_manual
+      - id: hsn_more
+        label: "Other HSN codes (up to 4)"
+        kind: hsn_list
+        required: false
+        show_when: {fact: supply_category, not_in: [services, job_work]}
+        source: portal_manual
+      - id: sac_main
+        label: "Service code (SAC)"
+        kind: sac
+        required: true
+        show_when: {fact: supply_category, in: [services, job_work, mixed]}
+        prefill: {derive: sac}
+        note: "Job work on goods owned by someone else falls under heading 9988."
+        source: sac_scheme
+
+  - id: state_specific
+    title: "State-specific details"
+    form_ref: "Part B: State Specific Information"
+    fields:
+      - id: electricity_number
+        label: "Electricity consumer (CA) number of the workplace"
+        kind: text
+        required: false
+        required_when: {fact: state, in_list: electricity_number_states}
+        note: "Asked as mandatory only in Andhra Pradesh, Assam, Gujarat, Odisha, Rajasthan, Maharashtra and Madhya Pradesh."
+        source: portal_manual
+      - id: professional_tax
+        label: "Professional Tax enrolment or registration number"
+        kind: text
+        required: false
+        source: portal_manual
+
+  - id: aadhaar
+    title: "Aadhaar authentication"
+    form_ref: "Part B: Aadhaar Authentication"
+    fields:
+      - id: aadhaar_auth
+        label: "Opt for Aadhaar authentication"
+        kind: yesno
+        required: true
+        prefill: {fact: aadhaar_available, map: {"true": "yes"}}
+        note: "Yes sends you a link to verify with Aadhaar. No means a photo and document check at a GST Suvidha Kendra within 15 days."
+        source: portal_manual
+
+  - id: bank
+    title: "Bank account (optional)"
+    form_ref: "Part B: Bank Accounts"
+    optional_section: true
+    fields:
+      - id: bank_name
+        label: "Bank name"
+        kind: text
+        required: false
+        source: portal_manual
+      - id: ifsc
+        label: "IFSC code"
+        kind: ifsc
+        required: false
+        prefill: {document: ifsc}
+        source: portal_manual
+      - id: account_type
+        label: "Type of account"
+        kind: choice
+        required: false
+        options:
+          - {value: savings, label: "Savings"}
+          - {value: current, label: "Current"}
+          - {value: cash_credit, label: "Cash credit"}
+          - {value: overdraft, label: "Overdraft"}
+          - {value: others, label: "Others"}
+        source: portal_manual
+      - id: account_last4
+        label: "Account number (last 4 digits only)"
+        kind: account_last4
+        required: false
+        sensitive: true
+        note: "Bank details can also be added after registration, within the time Rule 10A allows."
+        source: rule_10a
+
+  - id: verification
+    title: "Signing"
+    form_ref: "Part B: Verification"
+    fields:
+      - id: place
+        label: "Place of signing"
+        kind: text
+        required: true
+        prefill: {fact: district}
+        source: portal_manual
+      - id: signatory
+        label: "Signed by"
+        kind: fixed
+        derive: signatory
+        source: portal_manual
+      - id: signing_method
+        label: "How it is signed"
+        kind: fixed
+        derive: signing_method
+        source: portal_manual

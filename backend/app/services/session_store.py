@@ -5,6 +5,7 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from app.core.errors import NotFoundError, ServiceUnavailableError
 from app.domain.decision import GSTDecision
@@ -19,6 +20,12 @@ def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
+@dataclass(frozen=True)
+class FormEntry:
+    value: Any
+    origin: str
+
+
 @dataclass
 class ConversationSession:
     id: str
@@ -28,6 +35,7 @@ class ConversationSession:
     turns: list[TurnSummary] = field(default_factory=list)
     decision: GSTDecision | None = None
     documents: list[DocumentView] = field(default_factory=list)
+    application: dict[str, FormEntry] = field(default_factory=dict)
     lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def next_turn_id(self) -> int:

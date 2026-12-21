@@ -159,6 +159,7 @@ class SessionView(BaseModel):
     turns: list[TurnSummary]
     documents: list[DocumentView] = Field(default_factory=list)
     checklist: DocumentChecklist | None = None
+    application_available: bool = False
 
 
 class TurnResponse(BaseModel):

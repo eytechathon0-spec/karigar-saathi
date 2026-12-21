@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import io
-from datetime import timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
@@ -170,7 +170,11 @@ def _section(title: str, number: int, styles: dict[str, ParagraphStyle]) -> Para
 
 
 def _decorate(pack: ReadinessPack):
-    stamp = pack.generated_at.astimezone(INDIA_TIME).strftime("%d %b %Y, %H:%M IST")
+    return page_decorator(pack.reference, pack.generated_at, pack.ruleset_version)
+
+
+def page_decorator(reference: str, generated_at: datetime, ruleset_version: str):
+    stamp = generated_at.astimezone(INDIA_TIME).strftime("%d %b %Y, %H:%M IST")
 
     def draw(canvas, document) -> None:
         canvas.saveState()
@@ -199,9 +203,7 @@ def _decorate(pack: ReadinessPack):
         canvas.line(MARGIN, 13 * mm, PAGE_WIDTH - MARGIN, 13 * mm)
         canvas.setFont("Helvetica", 7.2)
         canvas.setFillColor(MUTED)
-        canvas.drawString(
-            MARGIN, 9 * mm, f"Reference {pack.reference}  |  Prepared {stamp}  |  Rules {pack.ruleset_version}"
-        )
+        canvas.drawString(MARGIN, 9 * mm, f"Reference {reference}  |  Prepared {stamp}  |  Rules {ruleset_version}")
         canvas.drawRightString(PAGE_WIDTH - MARGIN, 9 * mm, f"Page {document.page}")
         canvas.restoreState()
 

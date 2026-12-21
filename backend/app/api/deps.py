@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi import Request
 
 from app.accounts.service import AccountService
+from app.application import ApplicationService
 from app.core.config import Settings
 from app.documents.service import DocumentService
 from app.engine.rulebook import Rulebook
@@ -42,3 +43,7 @@ def get_account_service(request: Request) -> AccountService:
 
 def get_policy_service(request: Request) -> PolicyService:
     return request.app.state.policy
+
+
+def get_application_service(request: Request) -> ApplicationService:
+    return request.app.state.applications

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ApplicationPanel } from "../components/application/ApplicationPanel";
 import { ChatPanel } from "../components/chat/ChatPanel";
 import { DecisionCard } from "../components/decision/DecisionCard";
 import { SavePanel } from "../components/decision/SavePanel";
@@ -12,7 +13,7 @@ import { useSpeechStatus } from "../hooks/useSpeechStatus";
 import { useLlmAvailable } from "../hooks/useUnderstanding";
 import { useI18n } from "../i18n/useI18n";
 
-type Tab = "chat" | "facts" | "result" | "documents";
+type Tab = "chat" | "facts" | "result" | "documents" | "application";
 
 export function AssessmentPage() {
   const { t } = useI18n();
@@ -25,12 +26,21 @@ export function AssessmentPage() {
   const { session, busy, startError, start, edit } = assessment;
   const locked = busy || demoRunning;
 
+  const applicationOpen = session?.application_available === true;
   const tabs: { id: Tab; label: string }[] = [
     { id: "chat", label: t.panel.chat },
     { id: "result", label: t.panel.result },
+    ...(applicationOpen ? [{ id: "application" as Tab, label: t.application.tab }] : []),
     { id: "documents", label: t.docs.tab },
     { id: "facts", label: t.panel.facts },
   ];
+  const activeTab: Tab = tab === "application" && !applicationOpen ? "result" : tab;
+  const openApplication = () => {
+    setTab("application");
+    window.setTimeout(() => {
+      document.getElementById("application")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
+  };
 
   const newButton = (
     <button
@@ -70,10 +80,10 @@ export function AssessmentPage() {
               <button
                 key={item.id}
                 type="button"
-                aria-pressed={tab === item.id}
+                aria-pressed={activeTab === item.id}
                 onClick={() => setTab(item.id)}
                 className={`min-h-10 flex-1 rounded-lg text-sm font-semibold transition-colors ${
-                  tab === item.id ? "bg-ink-900 text-paper-50" : "text-ink-700 hover:bg-ink-50"
+                  activeTab === item.id ? "bg-ink-900 text-paper-50" : "text-ink-700 hover:bg-ink-50"
                 }`}
               >
                 {item.label}
@@ -82,7 +92,7 @@ export function AssessmentPage() {
           </nav>
           <div
             data-reveal="start"
-            className={`${tab === "chat" ? "flex" : "hidden"} h-[calc(100dvh-11rem)] min-h-[28rem] flex-col lg:sticky lg:top-6 lg:flex lg:h-[calc(100dvh-8.5rem)] lg:max-h-[56rem] print:hidden`}
+            className={`${activeTab === "chat" ? "flex" : "hidden"} h-[calc(100dvh-11rem)] min-h-[28rem] flex-col lg:sticky lg:top-6 lg:flex lg:h-[calc(100dvh-8.5rem)] lg:max-h-[56rem] print:hidden`}
           >
             <ChatPanel
               assessment={assessment}
@@ -90,19 +100,25 @@ export function AssessmentPage() {
               llmAvailable={llmAvailable}
               speechStatus={speech.status}
               onVoiceUnavailable={speech.markUnavailable}
+              onOpenApplication={openApplication}
             />
           </div>
           <div className="flex flex-col gap-4">
             {session ? (
               <>
-                <div data-reveal="end" data-step="1" className={`${tab === "result" ? "flex" : "hidden"} flex-col gap-3 lg:flex print:flex`}>
+                <div data-reveal="end" data-step="1" className={`${activeTab === "result" ? "flex" : "hidden"} flex-col gap-3 lg:flex print:flex`}>
                   <DecisionCard decision={session.decision} />
                   <SavePanel session={session} disabled={locked} />
                 </div>
-                <div data-reveal="end" data-step="2" className={`${tab === "documents" ? "block" : "hidden"} lg:block print:hidden`}>
+                {applicationOpen ? (
+                  <div data-reveal="end" data-step="2" className={`${activeTab === "application" ? "block" : "hidden"} lg:block print:hidden`}>
+                    <ApplicationPanel session={session} states={states} disabled={locked} serverVoice={speech.status} />
+                  </div>
+                ) : null}
+                <div data-reveal="end" data-step="2" className={`${activeTab === "documents" ? "block" : "hidden"} lg:block print:hidden`}>
                   <DocumentsPanel session={session} assessment={assessment} disabled={locked} />
                 </div>
-                <div data-reveal="end" data-step="3" className={`${tab === "facts" ? "block" : "hidden"} lg:block print:block`}>
+                <div data-reveal="end" data-step="3" className={`${activeTab === "facts" ? "block" : "hidden"} lg:block print:block`}>
                   <FactPanel
                     session={session}
                     states={states}
@@ -113,7 +129,7 @@ export function AssessmentPage() {
                     }}
                   />
                 </div>
-                <div data-reveal="end" data-step="4" className={`${tab === "result" ? "block" : "hidden"} lg:block print:hidden`}>
+                <div data-reveal="end" data-step="4" className={`${activeTab === "result" ? "block" : "hidden"} lg:block print:hidden`}>
                   <DemoPanel assessment={assessment} onRunning={setDemoRunning} />
                 </div>
               </>

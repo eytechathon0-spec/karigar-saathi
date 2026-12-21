@@ -168,9 +168,17 @@ interface ChatPanelProps {
   llmAvailable: boolean;
   speechStatus: SpeechStatus | null;
   onVoiceUnavailable: () => void;
+  onOpenApplication?: () => void;
 }
 
-export function ChatPanel({ assessment, states, llmAvailable, speechStatus, onVoiceUnavailable }: ChatPanelProps) {
+export function ChatPanel({
+  assessment,
+  states,
+  llmAvailable,
+  speechStatus,
+  onVoiceUnavailable,
+  onOpenApplication,
+}: ChatPanelProps) {
   const { t, language } = useI18n();
   const { session, entries, busy, say, answer, voice, pending, transcribing, confirmPending, discardPending } =
     assessment;
@@ -290,6 +298,20 @@ export function ChatPanel({ assessment, states, llmAvailable, speechStatus, onVo
             <AssistantBubble key={entry.id} entry={entry} />
           ),
         )}
+        {session?.application_available && !busy && onOpenApplication ? (
+          <div className="anim-from-start flex justify-start">
+            <div className="plate max-w-[90%] rounded-2xl rounded-es-md px-4 py-3">
+              <p className="engraved relative font-semibold text-brass-900">{t.application.chatPrompt}</p>
+              <button
+                type="button"
+                onClick={onOpenApplication}
+                className="keep-dark relative mt-2.5 inline-flex min-h-10 items-center rounded-xl bg-ink-900 px-4 font-semibold text-brass-300 hover:bg-ink-800"
+              >
+                {t.application.openFromChat}
+              </button>
+            </div>
+          </div>
+        ) : null}
         {busy ? (
           <div className="anim-from-start flex justify-start">
             <p className="flex items-center gap-2 rounded-2xl bg-surface px-4 py-2.5 text-sm text-ink-700 ring-1 ring-ink-100">

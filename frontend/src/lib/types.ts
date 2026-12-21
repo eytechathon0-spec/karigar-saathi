@@ -220,6 +220,7 @@ export interface SessionView {
   turns: TurnSummary[];
   documents?: DocumentView[];
   checklist?: DocumentChecklist | null;
+  application_available?: boolean;
 }
 
 export type DocumentType =
@@ -414,4 +415,99 @@ export interface SimulationResult {
   scenario: string;
   assessments_checked: number;
   notifications_created: number;
+}
+
+export type ApplicationFieldKind =
+  | "text"
+  | "name"
+  | "pan"
+  | "email"
+  | "mobile"
+  | "landline"
+  | "pin"
+  | "date"
+  | "birth_date"
+  | "choice"
+  | "multi"
+  | "yesno"
+  | "state"
+  | "aadhaar_last4"
+  | "account_last4"
+  | "ifsc"
+  | "hsn"
+  | "hsn_list"
+  | "sac"
+  | "fixed"
+  | "option";
+
+export type ApplicationOrigin =
+  | "you"
+  | "spoken"
+  | "conversation"
+  | "document"
+  | "earlier_answer"
+  | "suggested"
+  | "derived"
+  | "rulebook";
+
+export type ApplicationValue = string | string[] | null;
+
+export interface ApplicationField {
+  id: string;
+  section: string;
+  label: string;
+  kind: ApplicationFieldKind;
+  required: boolean;
+  sensitive: boolean;
+  value: ApplicationValue;
+  display: string | null;
+  origin: ApplicationOrigin | null;
+  state: "filled" | "missing" | "empty" | "fixed" | "problem";
+  problem: string | null;
+  options: { value: string; label: string }[];
+  note: string | null;
+  source: string;
+}
+
+export interface ApplicationSection {
+  id: string;
+  title: string;
+  form_ref: string;
+  optional: boolean;
+  fields: ApplicationField[];
+  required_total: number;
+  required_filled: number;
+  complete: boolean;
+}
+
+export interface ApplicationView {
+  available: boolean;
+  availability: "ready" | "incomplete" | "not_required" | "review";
+  form: string;
+  version: string;
+  sections: ApplicationSection[];
+  required_total: number;
+  required_filled: number;
+  complete: boolean;
+  missing: string[];
+}
+
+export interface FieldProblem {
+  field: string;
+  code: string;
+  message: string;
+  suggestion?: string | null;
+}
+
+export interface ApplicationUpdateResponse {
+  application: ApplicationView;
+  errors: FieldProblem[];
+}
+
+export interface SpokenFieldValue {
+  field: string;
+  transcript: string;
+  value: ApplicationValue;
+  display: string | null;
+  error: FieldProblem | null;
 }

@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
+from app.application.service import availability
 from app.core.errors import NotFoundError, UnprocessableError
 from app.core.redaction import redact_text
 from app.documents.checklist import ChecklistEvaluator, UploadedDocument, load_checklist
@@ -403,6 +404,7 @@ class ConversationService:
                     for document in session.documents
                 ],
             ),
+            application_available=availability(decision) == "ready",
         )
 
 

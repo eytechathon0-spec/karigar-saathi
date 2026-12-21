@@ -20,6 +20,10 @@ a sales register that disagrees with the turnover the artisan gave sends the cas
 a draft REG-01 field sheet, the document checklist and the questions for a CA can be downloaded as a
 PDF marked DRAFT ONLY on every page.
 
+When the result says registration is required, the assistant goes on to collect every detail of FORM
+GST REG-01 for a proprietor, tab by tab as on the GST portal, and produces a mock application. When
+registration is not required, there is nothing to fill and the result explains why.
+
 The interface is available in nine languages: English, हिन्दी, Hinglish, اردو (right to left), বাংলা,
 मराठी, ગુજરાતી, தமிழ் and తెలుగు. Every question can also be answered by tapping an option, so the
 assistant is usable in any of these languages even where free-text understanding is not yet available.
@@ -50,6 +54,7 @@ assistant is usable in any of these languages even where free-text understanding
 | 6 | Document upload, OCR, masked identifiers and the CBIC Circular 257/03/2026-GST checklist | Done |
 | 7 | OTP verification of mobile numbers, email or WhatsApp alerts | Planned |
 | 8 | Readiness pack as PDF and JSON: result, draft REG-01 field sheet, checklist, questions for a CA | Done |
+| 8.1 | Mock FORM GST REG-01: every field for a proprietor, asked by voice or typing, checked, and drafted as a PDF | Done |
 | 9 | Integration and deployment | CI ready |
 
 The full plan, database schema, fact schema and engine interface are in
@@ -308,6 +313,41 @@ FORM GST REG-01 field sheet with each field marked Ready, Check, Missing or On p
 checklist, every fact with where it came from, the questions for a CA, and the sources. Every page
 carries DRAFT ONLY, NOT SUBMITTED TO ANY GOVERNMENT PORTAL, NOT GST APPROVAL.
 
+### The mock application (FORM GST REG-01)
+
+The application opens only when the rulebook's result is that registration is required. The chat then
+shows **Fill my application**, and an **Application** panel asks for every detail of the form in nine
+groups that follow the portal tabs: basic details (Part A), business details, the proprietor, the
+principal place of business, goods and services, State-specific details, Aadhaar authentication, the
+bank account (optional) and signing.
+
+- The field list is in `backend/rules/forms/reg01_proprietorship.yaml`, taken from FORM GST REG-01 in
+  the CGST Rules, 2017 (Part B, Forms) and the GST portal manual for a new registration. Each field
+  cites its source.
+- Answers from the conversation and from documents are filled in and labelled with where they came
+  from. Suggestions, such as the reason for registering or the name split, are marked "please check".
+- Composition and Rule 14A are shown as choices only when the rulebook says the option is open;
+  otherwise they are fixed at No with the reason. Rule 14A with Aadhaar authentication set to No is
+  flagged, as the portal requires Aadhaar for Rule 14A.
+- Conditional fields follow the form: a passport number only for a non-citizen, addresses of other
+  places only when there are any, an HSN code for goods, a service code (SAC 9988 suggested) for job
+  work, and the electricity consumer number required in the seven States where the portal makes it
+  mandatory.
+- Every value is checked: PAN with P as the fourth letter, 10-digit mobile numbers, PIN codes, email,
+  IFSC, HSN and SAC formats, real dates. The portal accepts English letters only, so a name typed in
+  Hindi gets a one-tap English spelling.
+- Each field has its own microphone. Spoken digits in English or Hindi ("nau aath saat…"), spoken
+  email ("at the rate", "dot"), spelled-out PAN and IFSC, and names in Indian scripts are turned into
+  the value, shown for the user to check, and saved only when the user taps Save.
+- Only the last four digits of Aadhaar and of the bank account are kept. The PAN is shown masked in
+  the app. Application details live only in the in-memory session: they are not logged and are not
+  part of a saved assessment.
+
+**Download draft application (PDF)** produces the mock REG-01 with every tab, each entry and where it
+came from, the missing details listed at the top, the declaration the user will sign on the portal,
+and the sources. Every page carries DRAFT ONLY, NOT SUBMITTED TO ANY GOVERNMENT PORTAL, NOT GST
+APPROVAL. Nothing is ever submitted, and no OTP, password or portal login is ever asked for.
+
 ### Voice
 
 Recording is built for short answers such as a State name. The microphone stays ready for 45 seconds
@@ -456,6 +496,10 @@ Things to try next:
 | DELETE | `/api/sessions/{id}/documents/{document_id}` | Remove a document from the assessment |
 | GET | `/api/sessions/{id}/report` | Readiness pack as JSON |
 | GET | `/api/sessions/{id}/report.pdf` | Readiness pack as a PDF marked DRAFT ONLY |
+| GET, PUT | `/api/sessions/{id}/application` | The mock REG-01 with every field, or save details (invalid values come back as errors) |
+| POST | `/api/sessions/{id}/application/{field}/voice` | Speak one detail; returns the value heard for checking, saves nothing |
+| POST | `/api/sessions/{id}/application/{field}/heard` | Check a detail recognised by the browser; saves nothing |
+| GET | `/api/sessions/{id}/application.pdf` | The mock REG-01 as a PDF marked DRAFT ONLY |
 | GET | `/api/understanding/status` | Whether Gemini reads messages, which model, and the mode |
 | POST | `/api/auth/register`, `/api/auth/login` | Create an account or sign in; returns a bearer token |
 | GET, PATCH, DELETE | `/api/me` | Profile, language preference, account deletion |
@@ -537,6 +581,12 @@ Frontend: `VITE_API_BASE_URL` (default `/api`). Secrets are never read by the fr
   yet saved to the database. PAN and Aadhaar numbers in messages are masked before they are stored.
 - Mobile numbers are not verified by OTP yet, so anyone can register any number. The sign-in token is kept
   in the browser's local storage. Both are acceptable for a prototype and listed for production hardening.
+- The mock application covers a proprietorship with one principal place of business. Partners,
+  authorised representatives, additional places one by one and document uploads per field are not
+  modelled, and the portal's jurisdiction drop-downs are left to the portal. Application details are not
+  kept when an assessment is saved, by design, so they must be filled again after a resume.
+- Names spoken or typed in Indian scripts are turned into English letters by a simple transliteration;
+  the user must check the spelling against the PAN card.
 - Policy alerts appear in the app. Email, SMS or WhatsApp delivery is not built.
 - Interface translations should be reviewed by native speakers before real users see them. Legal
   explanations and citations are deliberately shown in English, exactly as written in the rulebook.
