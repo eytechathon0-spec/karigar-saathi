@@ -49,7 +49,7 @@ function UserBubble({ entry }: { entry: UserEntry }) {
     body = `${entry.reference} → ${t.facts[entry.fact]}: ${formatValue(entry.factKind, entry.value, t)}`;
   }
   return (
-    <div className="flex justify-end">
+    <div className="anim-from-end flex justify-end">
       <div className="keep-dark max-w-[85%] rounded-2xl rounded-ee-md bg-ink-800 px-4 py-2.5 text-paper-50">
         {tag ? <p className="mb-0.5 text-xs font-semibold text-brass-300">{tag}</p> : null}
         <p className="whitespace-pre-wrap break-words">{body}</p>
@@ -112,7 +112,7 @@ function AssistantBubble({ entry }: { entry: AssistantEntry }) {
   const tone =
     entry.kind === "error" ? "border-danger-700/40 bg-danger-50" : "border-ink-100 bg-surface";
   return (
-    <div className="flex justify-start">
+    <div className="anim-from-start flex justify-start">
       <div className={`max-w-[90%] rounded-2xl rounded-es-md border px-4 py-3 ${tone}`}>
         <p className="mb-1 text-xs font-semibold text-brass-700">{t.chat.assistant}</p>
         {reply.lines.map((line) => (
@@ -291,9 +291,14 @@ export function ChatPanel({ assessment, states, llmAvailable, speechStatus, onVo
           ),
         )}
         {busy ? (
-          <div className="flex justify-start">
-            <p className="rounded-2xl bg-surface px-4 py-2 text-sm text-ink-700 ring-1 ring-ink-100">
-              <span className="inline-block animate-pulse">{t.chat.thinking}</span>
+          <div className="anim-from-start flex justify-start">
+            <p className="flex items-center gap-2 rounded-2xl bg-surface px-4 py-2.5 text-sm text-ink-700 ring-1 ring-ink-100">
+              <span className="typing-dots text-brass-700" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+              <span>{t.chat.thinking}</span>
             </p>
           </div>
         ) : null}

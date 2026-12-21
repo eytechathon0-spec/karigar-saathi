@@ -58,7 +58,7 @@ function FactRow({
 
   const pending = fact.status === "pending";
   return (
-    <li className={`py-3 ${muted ? "opacity-60" : ""}`}>
+    <li className={`anim-from-start py-3 ${muted ? "opacity-60" : ""}`}>
       <div className="flex items-start gap-3">
         <span className={`mt-2 h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[fact.status]}`} aria-hidden="true" />
         <div className="min-w-0 flex-1">

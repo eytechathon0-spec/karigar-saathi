@@ -135,7 +135,7 @@ export function Composer({ disabled, transcribing, llmAvailable, serverVoice, on
           aria-label={listening ? t.chat.micStop : t.chat.micStart}
           title={micMessage ?? (listening ? t.chat.micStop : t.chat.micStart)}
           className={`keep-dark inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full ring-1 ring-brass-300/30 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-            listening ? "bg-danger-700 text-surface ring-4 ring-danger-700/25" : "bg-ink-900 text-brass-300 hover:bg-ink-800"
+            listening ? "anim-ring bg-danger-700 text-surface" : "bg-ink-900 text-brass-300 hover:bg-ink-800"
           }`}
         >
           {listening ? <StopIcon /> : <MicIcon />}

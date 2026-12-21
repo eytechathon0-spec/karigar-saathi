@@ -107,7 +107,8 @@ export function DecisionCard({ decision }: { decision: GSTDecision }) {
 
   return (
     <section aria-labelledby="decision-title" className="flex flex-col gap-3">
-      <div className="plate rounded-[22px] px-6 pb-4 pt-6 sm:px-7">
+      <div key={`${decision.status}-${decision.pathway ?? ""}`} className="plate anim-pop rounded-[22px] px-6 pb-4 pt-6 sm:px-7">
+        <span className="plate-sheen" aria-hidden="true" />
         <div className="relative flex flex-wrap items-start justify-between gap-3">
           <p id="decision-title" className="engraved text-sm font-semibold text-brass-900/80">
             {t.decision.title}

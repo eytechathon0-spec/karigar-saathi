@@ -81,6 +81,7 @@ export function AssessmentPage() {
             ))}
           </nav>
           <div
+            data-reveal="start"
             className={`${tab === "chat" ? "flex" : "hidden"} h-[calc(100dvh-11rem)] min-h-[28rem] flex-col lg:sticky lg:top-6 lg:flex lg:h-[calc(100dvh-8.5rem)] lg:max-h-[56rem] print:hidden`}
           >
             <ChatPanel
@@ -94,14 +95,14 @@ export function AssessmentPage() {
           <div className="flex flex-col gap-4">
             {session ? (
               <>
-                <div className={`${tab === "result" ? "flex" : "hidden"} flex-col gap-3 lg:flex print:flex`}>
+                <div data-reveal="end" data-step="1" className={`${tab === "result" ? "flex" : "hidden"} flex-col gap-3 lg:flex print:flex`}>
                   <DecisionCard decision={session.decision} />
                   <SavePanel session={session} disabled={locked} />
                 </div>
-                <div className={`${tab === "documents" ? "block" : "hidden"} lg:block print:hidden`}>
+                <div data-reveal="end" data-step="2" className={`${tab === "documents" ? "block" : "hidden"} lg:block print:hidden`}>
                   <DocumentsPanel session={session} assessment={assessment} disabled={locked} />
                 </div>
-                <div className={`${tab === "facts" ? "block" : "hidden"} lg:block print:block`}>
+                <div data-reveal="end" data-step="3" className={`${tab === "facts" ? "block" : "hidden"} lg:block print:block`}>
                   <FactPanel
                     session={session}
                     states={states}
@@ -112,7 +113,7 @@ export function AssessmentPage() {
                     }}
                   />
                 </div>
-                <div className={`${tab === "result" ? "block" : "hidden"} lg:block print:hidden`}>
+                <div data-reveal="end" data-step="4" className={`${tab === "result" ? "block" : "hidden"} lg:block print:hidden`}>
                   <DemoPanel assessment={assessment} onRunning={setDemoRunning} />
                 </div>
               </>
