@@ -24,6 +24,7 @@ import type {
   UserView,
   VoiceTurnResponse,
 } from "./types";
+import { prepareVoice } from "./wav";
 
 export const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "/api").replace(/\/$/, "");
 
@@ -190,7 +191,8 @@ function audioFilename(type: string): string {
   return "speech.webm";
 }
 
-export function sendVoice(id: string, audio: Blob, language: string): Promise<VoiceTurnResponse> {
+export async function sendVoice(id: string, recording: Blob, language: string): Promise<VoiceTurnResponse> {
+  const audio = await prepareVoice(recording);
   const form = new FormData();
   form.append("audio", audio, audioFilename(audio.type));
   form.append("language", language);
@@ -318,12 +320,13 @@ export function saveApplication(
   });
 }
 
-export function speakApplicationField(
+export async function speakApplicationField(
   id: string,
   field: string,
-  audio: Blob,
+  recording: Blob,
   language: string,
 ): Promise<SpokenFieldValue> {
+  const audio = await prepareVoice(recording);
   const form = new FormData();
   form.append("audio", audio, audioFilename(audio.type));
   form.append("language", language);

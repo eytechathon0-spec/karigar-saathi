@@ -125,6 +125,33 @@ def test_provider_selection_with_groq_key() -> None:
     assert transcriber.model == "whisper-large-v3-turbo"
 
 
+def test_bhashini_comes_first_with_groq_as_fallback() -> None:
+    pytest.importorskip("httpx")
+    config = pytest.importorskip("app.core.config")
+    from app.speech.service import build_bhashini_client, build_transcriber
+    from app.speech.synthesis import build_synthesis_service
+
+    Settings = config.Settings
+    settings = Settings(
+        _env_file=None,
+        groq_api_key="groq-key",
+        gemini_api_key="gemini-key",
+        bhashini_user_id="user",
+        bhashini_api_key="ulca",
+    )
+    assert settings.integrations()["bhashini"] is True
+    client = build_bhashini_client(settings)
+    transcriber = build_transcriber(settings, client)
+    assert transcriber is not None and transcriber.provider == "bhashini+groq"
+    synthesis = build_synthesis_service(settings, client)
+    assert synthesis.model == "bhashini-tts+gemini-3.8-flash-lite-tts"
+    only = Settings(_env_file=None, bhashini_inference_key="key", stt_provider="bhashini")
+    assert build_transcriber(only).provider == "bhashini"
+    off = Settings(_env_file=None, bhashini_inference_key="key", bhashini_enabled=False)
+    assert build_bhashini_client(off) is None and off.integrations()["bhashini"] is False
+    assert "ulca" not in repr(settings) and "groq-key" not in repr(settings)
+
+
 def test_speech_confidence_caps_fact_confidence(rulebook) -> None:
     conversations = ConversationService(
         rulebook, SessionStore(ttl=timedelta(minutes=5), max_sessions=2), today=lambda: AS_OF

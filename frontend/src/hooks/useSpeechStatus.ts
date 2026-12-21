@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchSpeechStatus } from "../lib/api";
 import type { SpeechStatus } from "../lib/types";
+import { setPreferWav } from "../lib/wav";
 
 export function useSpeechStatus() {
   const [status, setStatus] = useState<SpeechStatus | null>(null);
@@ -8,7 +9,10 @@ export function useSpeechStatus() {
   useEffect(() => {
     const controller = new AbortController();
     fetchSpeechStatus(controller.signal)
-      .then(setStatus)
+      .then((value) => {
+        setPreferWav(Boolean(value.available && value.provider?.includes("bhashini")));
+        setStatus(value);
+      })
       .catch(() => undefined);
     return () => controller.abort();
   }, []);

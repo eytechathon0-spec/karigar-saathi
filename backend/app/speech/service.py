@@ -72,6 +72,39 @@ def estimate_cost_usd(provider: str, model: str, duration_seconds: float | None)
     return round(billed / 3600 * price, 6)
 
 
+class ChainedTranscriber:
+    def __init__(self, transcribers: list[Transcriber]) -> None:
+        self.transcribers = transcribers
+        self.provider = "+".join(item.provider for item in transcribers)
+        self.model = "+".join(item.model for item in transcribers)
+
+    async def transcribe(
+        self,
+        audio: bytes,
+        *,
+        filename: str,
+        content_type: str,
+        language: str | None,
+        prompt: str,
+    ) -> Transcript:
+        failure: SpeechError | None = None
+        for transcriber in self.transcribers:
+            supports = getattr(transcriber, "supports", None)
+            if supports is not None and not supports(language, content_type):
+                continue
+            try:
+                return await transcriber.transcribe(
+                    audio, filename=filename, content_type=content_type, language=language, prompt=prompt
+                )
+            except SpeechError as exc:
+                if exc.code in ("speech_no_speech", "speech_too_large"):
+                    raise
+                failure = exc
+        raise failure or SpeechError(
+            "Server speech recognition is not available for this language.", code="speech_unavailable"
+        )
+
+
 class SpeechService:
     def __init__(self, transcriber: Transcriber | None, *, max_bytes: int, max_seconds: int) -> None:
         self.transcriber = transcriber
@@ -123,28 +156,55 @@ class SpeechService:
         )
 
 
-def build_transcriber(settings: Settings) -> Transcriber | None:
+def build_bhashini_client(settings: Settings):
+    if not settings.bhashini_configured:
+        return None
+    from app.speech.bhashini import BhashiniClient
+
+    def secret(value) -> str | None:
+        return value.get_secret_value() if value is not None else None
+
+    return BhashiniClient(
+        user_id=secret(settings.bhashini_user_id),
+        ulca_api_key=secret(settings.bhashini_api_key),
+        inference_key=secret(settings.bhashini_inference_key),
+        pipeline_id=settings.bhashini_pipeline_id,
+        timeout_seconds=settings.bhashini_timeout_seconds,
+    )
+
+
+def build_transcriber(settings: Settings, bhashini=None) -> Transcriber | None:
     from app.speech.local import FasterWhisperTranscriber, faster_whisper_installed
 
     provider = settings.stt_provider
     if provider == "none":
         return None
+    chain: list[Transcriber] = []
+    client = bhashini if bhashini is not None else build_bhashini_client(settings)
+    if provider in ("auto", "bhashini") and client is not None:
+        from app.speech.bhashini import BhashiniTranscriber
+
+        chain.append(BhashiniTranscriber(client))
     if provider in ("auto", "groq") and settings.groq_api_key is not None:
         from app.speech.groq import GroqTranscriber
 
-        return GroqTranscriber(
-            settings.groq_api_key.get_secret_value(),
-            model=settings.stt_model,
-            timeout_seconds=settings.stt_timeout_seconds,
+        chain.append(
+            GroqTranscriber(
+                settings.groq_api_key.get_secret_value(),
+                model=settings.stt_model,
+                timeout_seconds=settings.stt_timeout_seconds,
+            )
         )
-    if provider in ("auto", "faster_whisper") and faster_whisper_installed():
-        return FasterWhisperTranscriber(settings.stt_local_model)
-    return None
+    elif provider in ("auto", "faster_whisper") and faster_whisper_installed():
+        chain.append(FasterWhisperTranscriber(settings.stt_local_model))
+    if not chain:
+        return None
+    return chain[0] if len(chain) == 1 else ChainedTranscriber(chain)
 
 
-def build_speech_service(settings: Settings) -> SpeechService:
+def build_speech_service(settings: Settings, bhashini=None) -> SpeechService:
     return SpeechService(
-        build_transcriber(settings),
+        build_transcriber(settings, bhashini),
         max_bytes=settings.max_audio_bytes,
         max_seconds=settings.max_audio_seconds,
     )

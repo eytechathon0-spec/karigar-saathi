@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     llm_model: str = "gemini-3.6-flash"
     llm_timeout_seconds: float = Field(default=12.0, gt=0)
 
-    stt_provider: Literal["auto", "groq", "faster_whisper", "none"] = "auto"
+    stt_provider: Literal["auto", "groq", "faster_whisper", "bhashini", "none"] = "auto"
     stt_model: str = "whisper-large-v3"
     stt_local_model: str = "small"
     stt_timeout_seconds: float = Field(default=20.0, gt=0)
@@ -74,6 +74,10 @@ class Settings(BaseSettings):
     groq_api_key: SecretStr | None = None
     bhashini_user_id: SecretStr | None = None
     bhashini_api_key: SecretStr | None = None
+    bhashini_inference_key: SecretStr | None = None
+    bhashini_pipeline_id: str = "64392f96daac500b55c543cd"
+    bhashini_enabled: bool = True
+    bhashini_timeout_seconds: float = Field(default=20.0, gt=0)
     sarvam_api_key: SecretStr | None = None
 
     @field_validator(
@@ -83,6 +87,7 @@ class Settings(BaseSettings):
         "groq_api_key",
         "bhashini_user_id",
         "bhashini_api_key",
+        "bhashini_inference_key",
         "sarvam_api_key",
         "supabase_url",
         mode="before",
@@ -101,6 +106,11 @@ class Settings(BaseSettings):
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
     @property
+    def bhashini_configured(self) -> bool:
+        ulca = self.bhashini_user_id is not None and self.bhashini_api_key is not None
+        return self.bhashini_enabled and (ulca or self.bhashini_inference_key is not None)
+
+    @property
     def is_production(self) -> bool:
         return self.environment == "production"
 
@@ -109,7 +119,7 @@ class Settings(BaseSettings):
             "supabase_storage": bool(self.supabase_url and self.supabase_service_role_key),
             "gemini": self.gemini_api_key is not None,
             "groq": self.groq_api_key is not None,
-            "bhashini": bool(self.bhashini_user_id and self.bhashini_api_key),
+            "bhashini": self.bhashini_configured,
             "sarvam": self.sarvam_api_key is not None,
         }
 

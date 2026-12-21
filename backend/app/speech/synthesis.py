@@ -126,7 +126,10 @@ class GeminiSynthesizer:
             "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {"voiceConfig": voice_config}},
         }
 
-    async def synthesize(self, text: str) -> SynthesizedAudio:
+    def supports(self, language: str) -> bool:
+        return language in SYNTHESIS_LANGUAGES
+
+    async def synthesize(self, text: str, language: str = "en") -> SynthesizedAudio:
         import httpx
 
         started = time.perf_counter()
@@ -166,6 +169,27 @@ class GeminiSynthesizer:
             ) from exc
 
 
+class ChainedSynthesizer:
+    def __init__(self, synthesizers: list[Any]) -> None:
+        self.synthesizers = synthesizers
+        self.model = "+".join(item.model for item in synthesizers)
+        self.voice = "+".join(item.voice for item in synthesizers)
+
+    def supports(self, language: str) -> bool:
+        return any(item.supports(language) for item in self.synthesizers)
+
+    async def synthesize(self, text: str, language: str = "en") -> SynthesizedAudio:
+        failure: SynthesisError | None = None
+        for synthesizer in self.synthesizers:
+            if not synthesizer.supports(language):
+                continue
+            try:
+                return await synthesizer.synthesize(text, language)
+            except SynthesisError as exc:
+                failure = exc
+        raise failure or SynthesisError("This language cannot be read aloud.", code="tts_language")
+
+
 class AudioCache:
     def __init__(self, max_bytes: int) -> None:
         self.max_bytes = max_bytes
@@ -200,7 +224,7 @@ class AudioCache:
 class SynthesisService:
     def __init__(
         self,
-        synthesizer: GeminiSynthesizer | None,
+        synthesizer: Any | None,
         *,
         max_chars: int = 600,
         per_minute: int = 20,
@@ -227,7 +251,8 @@ class SynthesisService:
         cleaned = clean_text(text, self.max_chars)
         if not cleaned:
             raise SynthesisError("There is nothing to read aloud.", code="tts_empty")
-        key = hashlib.sha256(f"{self.synthesizer.model}|{self.synthesizer.voice}|{cleaned}".encode()).hexdigest()
+        signature = f"{self.synthesizer.model}|{self.synthesizer.voice}|{language}|{cleaned}"
+        key = hashlib.sha256(signature.encode()).hexdigest()
         cached = self.cache.get(key)
         if cached is not None:
             return SynthesizedAudio(cached.audio, cached.content_type, cached.model, cached.voice, 0, cached=True)
@@ -236,18 +261,25 @@ class SynthesisService:
             raise SynthesisError(
                 "Too many read-aloud requests. Please wait a moment.", code="tts_rate_limited", retryable=True
             )
-        audio = await self.synthesizer.synthesize(cleaned)
+        audio = await self.synthesizer.synthesize(cleaned, language)
         self.cache.put(key, audio)
         return audio
 
 
-def build_synthesis_service(settings: Settings) -> SynthesisService:
-    synthesizer = None
+def build_synthesis_service(settings: Settings, bhashini: Any = None) -> SynthesisService:
+    chain: list[Any] = []
+    if settings.tts_enabled and bhashini is not None:
+        from app.speech.bhashini import BhashiniSynthesizer
+
+        chain.append(BhashiniSynthesizer(bhashini))
     if settings.tts_enabled and settings.gemini_api_key is not None:
-        synthesizer = GeminiSynthesizer(
-            settings.gemini_api_key.get_secret_value(),
-            model=settings.tts_model,
-            voice=settings.tts_voice,
-            timeout_seconds=settings.tts_timeout_seconds,
+        chain.append(
+            GeminiSynthesizer(
+                settings.gemini_api_key.get_secret_value(),
+                model=settings.tts_model,
+                voice=settings.tts_voice,
+                timeout_seconds=settings.tts_timeout_seconds,
+            )
         )
+    synthesizer = None if not chain else chain[0] if len(chain) == 1 else ChainedSynthesizer(chain)
     return SynthesisService(synthesizer, max_chars=settings.tts_max_chars, per_minute=settings.tts_per_minute)

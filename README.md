@@ -50,7 +50,7 @@ assistant is usable in any of these languages even where free-text understanding
 | 2.8 | Gemini fact extraction for all nine languages, grounded in the user's own words, merged with the rules and checked against them; multilingual evaluation set | Done |
 | 3 | RAG knowledge base over official notifications | Planned |
 | 4 | Gemini explanations in the user's language (the decision stays with the rulebook) | Planned |
-| 5 | Bhashini ASR and TTS as an additional voice provider | Planned |
+| 5 | Bhashini ASR and TTS as the first voice provider for Indian languages, with Whisper and Gemini as fallbacks | Done |
 | 6 | Document upload, OCR, masked identifiers and the CBIC Circular 257/03/2026-GST checklist | Done |
 | 7 | OTP verification of mobile numbers, email or WhatsApp alerts | Planned |
 | 8 | Readiness pack as PDF and JSON: result, draft REG-01 field sheet, checklist, questions for a CA | Done |
@@ -383,6 +383,29 @@ Without a key the app still works: if `requirements-voice-local.txt` is installe
 on the server (`KS_STT_PROVIDER=faster_whisper`), otherwise it falls back to the browser's speech
 recognition in Chrome and Edge.
 
+#### Bhashini (Government of India)
+
+With Bhashini keys set, Bhashini is tried first for speech recognition in हिन्दी, বাংলা, मराठी,
+ગુજરાતી, தமிழ், తెలుగు and اردو, and for reading replies aloud in हिन्दी, বাংলা, मराठी, ગુજરાતી,
+தமிழ் and తెలుగు. English and Hinglish stay with Whisper and Gemini, which handle code-mixed speech
+in Latin script better. If Bhashini is unreachable, refuses the key, is busy or has no model for a
+language, the request moves to Whisper (speech) or Gemini (read-aloud) without the user noticing.
+
+1. Sign in to the Bhashini dashboard and copy your credentials. Put them only in `backend/.env`:
+   - with a user ID and ULCA API key: `KS_BHASHINI_USER_ID=...` and `KS_BHASHINI_API_KEY=...`. The
+     backend makes the pipeline config call (MeitY pipeline `64392f96daac500b55c543cd` by default),
+     reads the model for each language and the inference key from the answer, and caches them for an
+     hour.
+   - with only an inference API key: `KS_BHASHINI_INFERENCE_KEY=...`. The backend calls the Dhruva
+     inference endpoint directly with the AI4Bharat models for each language.
+2. Restart the backend. `GET /api/speech/status` then reports `bhashini+groq` (or `bhashini` alone).
+
+Bhashini takes WAV or FLAC, so when it is active the browser converts each recording to 16 kHz mono WAV
+before upload; Whisper accepts the same file. Bhashini returns no confidence score, so a Bhashini
+transcript is used as heard; the State matching, the confirmation chips and the fact panel still let
+the user correct it. Set `KS_BHASHINI_ENABLED=false` to switch Bhashini off without removing the keys,
+or `KS_STT_PROVIDER=bhashini` to use only Bhashini for speech.
+
 Cost: Groq charges USD 0.111 per hour of audio for Whisper large-v3 (USD 0.04 for large-v3-turbo), with a
 10-second minimum per request. A ten-turn spoken assessment therefore costs about USD 0.003, well under one rupee.
 
@@ -529,7 +552,7 @@ All settings are environment variables with the `KS_` prefix. See `backend/.env.
 | `KS_SESSION_TTL_MINUTES` | Idle time before an assessment is discarded | `360` |
 | `KS_MAX_SESSIONS` | Assessments kept in memory at once | `1000` |
 | `KS_MAX_TURNS_PER_SESSION` | Messages and answers per assessment | `200` |
-| `KS_STT_PROVIDER` | `auto`, `groq`, `faster_whisper` or `none` | `auto` |
+| `KS_STT_PROVIDER` | `auto`, `groq`, `faster_whisper`, `bhashini` or `none` | `auto` |
 | `KS_STT_MODEL` | Groq Whisper model | `whisper-large-v3` |
 | `KS_STT_LOCAL_MODEL` | faster-whisper model size | `small` |
 | `KS_MAX_AUDIO_SECONDS`, `KS_MAX_AUDIO_BYTES` | Recording limits | `30`, `5242880` |
@@ -539,7 +562,11 @@ All settings are environment variables with the `KS_` prefix. See `backend/.env.
 | `KS_LLM_MODEL` | Gemini model | `gemini-3.6-flash` |
 | `KS_TTS_ENABLED` | Read replies aloud with Gemini when a key is set | `true` |
 | `KS_TTS_MODEL`, `KS_TTS_VOICE` | Gemini text-to-speech model and voice | `gemini-3.8-flash-lite-tts`, `Kore` |
-| `KS_BHASHINI_USER_ID`, `KS_BHASHINI_API_KEY`, `KS_SARVAM_API_KEY` | Voice (Phase 5) | unset |
+| `KS_BHASHINI_USER_ID`, `KS_BHASHINI_API_KEY` | Bhashini with the ULCA pipeline config call | unset |
+| `KS_BHASHINI_INFERENCE_KEY` | Bhashini with an inference API key only | unset |
+| `KS_BHASHINI_PIPELINE_ID` | Bhashini pipeline | `64392f96daac500b55c543cd` |
+| `KS_BHASHINI_ENABLED` | Switch Bhashini off without removing keys | `true` |
+| `KS_SARVAM_API_KEY` | Reserved | unset |
 | `KS_OCR_ENABLED`, `KS_OCR_LANGUAGES` | Read photos of documents with Tesseract | `true`, `eng+hin` |
 | `KS_DOCUMENT_MAX_BYTES`, `KS_DOCUMENT_MAX_PAGES` | Upload limits | `8000000`, `3` |
 | `KS_SUPABASE_URL`, `KS_SUPABASE_SERVICE_ROLE_KEY` | Reserved for optional document storage; documents are not stored | unset |
@@ -567,6 +594,9 @@ Frontend: `VITE_API_BASE_URL` (default `/api`). Secrets are never read by the fr
   the quick-answer buttons. The multilingual set has no Gemini numbers until someone runs it with a key.
 - Without a Groq key or local faster-whisper, voice input falls back to the browser's Web Speech API,
   which works best in Chrome and Edge. Without a Gemini key, read-aloud uses only the browser's voices.
+- The Bhashini integration is tested against recorded API shapes, not live calls, because the build
+  environment cannot reach Bhashini. In inference-key-only mode the model for each language is a
+  built-in AI4Bharat default; with a user ID and ULCA key the models come from Bhashini itself.
 - The audio benchmark has no numbers until the team records clips; the text benchmark uses DEMO DATA
   utterances written by the developers, not real user speech.
 - OCR is tuned for printed documents. Handwritten registers, very dark or angled photos and scanned

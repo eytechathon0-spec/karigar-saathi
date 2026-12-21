@@ -26,6 +26,7 @@ from app.policy import PolicyService
 from app.services.conversation_service import ConversationService, india_today
 from app.services.session_store import SessionStore, utc_now
 from app.speech import SpeechService, build_speech_service
+from app.speech.service import build_bhashini_client
 from app.speech.synthesis import SynthesisService, build_synthesis_service
 from app.understanding import HybridExtractor, LlmFactExtractor
 
@@ -96,9 +97,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     except Exception:
         logger.exception("policy check failed; saved assessments were not re-evaluated")
     override: SpeechService | None = getattr(app.state, "speech_override", None)
-    app.state.speech = override or build_speech_service(settings)
+    bhashini = build_bhashini_client(settings)
+    app.state.speech = override or build_speech_service(settings, bhashini)
     synthesis_override: SynthesisService | None = getattr(app.state, "synthesis_override", None)
-    app.state.synthesis = synthesis_override or build_synthesis_service(settings)
+    app.state.synthesis = synthesis_override or build_synthesis_service(settings, bhashini)
     logger.info(
         "speech recognition",
         extra={

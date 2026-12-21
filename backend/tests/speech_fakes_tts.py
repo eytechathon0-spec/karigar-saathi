@@ -14,7 +14,7 @@ class FakeSynthesizer:
         self.error = error
         self.calls: list[str] = []
 
-    async def synthesize(self, text: str) -> SynthesizedAudio:
+    async def synthesize(self, text: str, language: str = "en") -> SynthesizedAudio:
         self.calls.append(text)
         if self.error is not None:
             raise self.error
